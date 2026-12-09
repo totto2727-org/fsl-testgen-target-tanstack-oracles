@@ -1,0 +1,15 @@
+packages:
+  - .
+
+catalog:
+  vite-plus: 1.7.0
+
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8000
+  vitest@*: 5.1.0
+
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+# Temporary exception for the shared Oxlint 0.7.0 adoption. Remove after 2026-12-08T13:47:06Z, 24 hours after the 0.7.0 publication.
+minimumReleaseAgeExclude:
+  - '@totto2727/oxlint@0.7.0'
