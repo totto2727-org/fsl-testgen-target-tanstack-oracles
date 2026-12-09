@@ -25,17 +25,14 @@ export default defineConfig({
     ignorePatterns,
     options: { ...libraryPreset.options, typeCheck: true },
   },
-  pack: [
-    { clean: true, dts: true, entry: { index: 'src/plugin.ts' }, format: ['esm'], platform: 'neutral' },
-    {
-      clean: false,
-      dts: false,
-      entry: { cli: 'src/cli.ts' },
-      format: ['esm'],
-      outExtensions: () => ({ js: '.mjs' }),
-      platform: 'node',
-    },
-  ],
+  pack: {
+    clean: true,
+    dts: false,
+    entry: { cli: 'src/cli.ts' },
+    format: ['esm'],
+    outExtensions: () => ({ js: '.mjs' }),
+    platform: 'node',
+  },
   run: {
     tasks: {
       build: {

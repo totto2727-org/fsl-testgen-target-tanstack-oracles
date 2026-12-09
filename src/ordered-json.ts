@@ -1,6 +1,6 @@
 import { Array, Effect, Predicate, Schema, String } from 'effect'
 
-import { PluginError } from './errors.ts'
+import { OrderedJsonParseError } from './errors.ts'
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER)
 const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER)
@@ -15,6 +15,7 @@ const FALSE_LEN = 5
 const NULL_LEN = 4
 const ZERO = 0
 const NEG_ZERO = -0
+const INTEGER_LEXEME_RE = /^-?(?:0|[1-9]\d*)$/u
 
 const JSON_NULL: unknown = JSON.parse('null')
 
@@ -65,7 +66,7 @@ interface ParseStep<A> {
   value: A
 }
 
-type ValueParser = (cursor: ParseCursor, path: string) => Effect.Effect<ParseStep<unknown>, PluginError>
+type ValueParser = (cursor: ParseCursor, path: string) => Effect.Effect<ParseStep<unknown>, OrderedJsonParseError>
 
 const isWhitespaceCode = (code: number | undefined): boolean =>
   code === SPACE_CODE || code === TAB_CODE || code === LF_CODE || code === CR_CODE
@@ -81,48 +82,49 @@ const skipWs = (cursor: ParseCursor): ParseCursor => {
   return { ...cursor, index: nextIndex(cursor.index) }
 }
 
-const scanStringEnd = (text: string, idx: number, start: number): Effect.Effect<number, PluginError> => {
-  if (idx >= text.length) {
-    return Effect.fail(
-      new PluginError({ kind: 'OrderedJson', message: `Unterminated string at offset ${start}`, offset: start }),
-    )
+const scanStringEnd = (text: string, start: number): Effect.Effect<number, OrderedJsonParseError> => {
+  const matcher = /"(?:[^"\\]|\\[\s\S])*"/uy
+  matcher.lastIndex = start
+  const matched = matcher.exec(text)
+  if (Predicate.isNullish(matched)) {
+    return Effect.fail(new OrderedJsonParseError({ message: `Unterminated string at offset ${start}`, offset: start }))
   }
-  const ch = text[idx]
-  if (ch === '\\') {
-    return scanStringEnd(text, idx + ESCAPE_STEP, start)
-  }
-  if (ch === '"') {
-    return Effect.succeed(idx + CHAR_STEP)
-  }
-  return scanStringEnd(text, idx + CHAR_STEP, start)
+  return Effect.succeed(start + matched[ZERO].length)
 }
 
-const parseRawJson = (raw: string, offset: number): Effect.Effect<unknown, PluginError> =>
+const parseRawJson = (raw: string, offset: number): Effect.Effect<unknown, OrderedJsonParseError> =>
   Effect.try({
     catch: (cause) =>
-      new PluginError({
-        kind: 'OrderedJson',
+      new OrderedJsonParseError({
         message: `Invalid JSON literal at offset ${offset}: ${globalThis.String(cause)}`,
         offset,
       }),
     try: (): unknown => JSON.parse(raw),
   })
 
-const parseString = (cursor: ParseCursor): Effect.Effect<ParseStep<string>, PluginError> =>
+const parseBigIntSafe = (lexeme: string, offset: number): Effect.Effect<bigint, OrderedJsonParseError> =>
+  Effect.try({
+    catch: (cause) =>
+      new OrderedJsonParseError({
+        message: `Invalid integer literal at offset ${offset}: ${globalThis.String(cause)}`,
+        offset,
+      }),
+    try: () => BigInt(lexeme),
+  })
+
+const parseString = (cursor: ParseCursor): Effect.Effect<ParseStep<string>, OrderedJsonParseError> =>
   Effect.gen(function* () {
     const start = cursor.index
     if (cursor.text[start] !== '"') {
-      return yield* new PluginError({
-        kind: 'OrderedJson',
+      return yield* new OrderedJsonParseError({
         message: `Expected '"' at offset ${start}`,
         offset: start,
       })
     }
-    const end = yield* scanStringEnd(cursor.text, start + CHAR_STEP, start)
+    const end = yield* scanStringEnd(cursor.text, start)
     const parsed = yield* parseRawJson(cursor.text.slice(start, end), start)
     if (!Predicate.isString(parsed)) {
-      return yield* new PluginError({
-        kind: 'OrderedJson',
+      return yield* new OrderedJsonParseError({
         message: `Expected string literal at offset ${start}`,
         offset: start,
       })
@@ -156,28 +158,28 @@ const scanNumberEnd = (text: string, start: number): { end: number; isFloat: boo
   return { end: scanDigits(text, expStart), isFloat: true }
 }
 
-const parseNumber = (cursor: ParseCursor, path: string): Effect.Effect<ParseStep<number>, PluginError> =>
+const parseNumber = (cursor: ParseCursor, path: string): Effect.Effect<ParseStep<number>, OrderedJsonParseError> =>
   Effect.gen(function* () {
     const start = cursor.index
     const { end, isFloat } = scanNumberEnd(cursor.text, start)
     const lexeme = cursor.text.slice(start, end)
-    const nextUnsafe = isFloat
-      ? cursor.unsafeIntegers
-      : (() => {
-          const big = BigInt(lexeme)
-          const isUnsafe = big < MIN_SAFE_BIGINT || big > MAX_SAFE_BIGINT
-          return isUnsafe
-            ? [...cursor.unsafeIntegers, { lexeme, path: String.isEmpty(path) ? '$' : path }]
-            : cursor.unsafeIntegers
-        })()
     const parsed = yield* parseRawJson(lexeme, start)
     if (!Predicate.isNumber(parsed)) {
-      return yield* new PluginError({
-        kind: 'OrderedJson',
+      return yield* new OrderedJsonParseError({
         message: `Expected number literal at offset ${start}`,
         offset: start,
       })
     }
+    const nextUnsafe =
+      isFloat || !INTEGER_LEXEME_RE.test(lexeme)
+        ? cursor.unsafeIntegers
+        : yield* parseBigIntSafe(lexeme, start).pipe(
+            Effect.map((big) =>
+              big < MIN_SAFE_BIGINT || big > MAX_SAFE_BIGINT
+                ? [...cursor.unsafeIntegers, { lexeme, path: String.isEmpty(path) ? '$' : path }]
+                : cursor.unsafeIntegers,
+            ),
+          )
     return {
       cursor: { ...cursor, index: end, unsafeIntegers: nextUnsafe },
       value: Object.is(parsed, NEG_ZERO) ? ZERO : parsed,
@@ -191,14 +193,13 @@ interface ObjectParseState {
   parseVal: ValueParser
 }
 
-const parseObjectEntries = (state: ObjectParseState): Effect.Effect<ParseStep<OrderedObject>, PluginError> =>
+const parseObjectEntries = (state: ObjectParseState): Effect.Effect<ParseStep<OrderedObject>, OrderedJsonParseError> =>
   Effect.gen(function* () {
     const afterWs = skipWs(state.cursor)
     const keyStep = yield* parseString(afterWs)
     const afterKey = skipWs(keyStep.cursor)
     if (afterKey.text[afterKey.index] !== ':') {
-      return yield* new PluginError({
-        kind: 'OrderedJson',
+      return yield* new OrderedJsonParseError({
         message: `Expected ':' at offset ${afterKey.index}`,
         offset: afterKey.index,
       })
@@ -219,8 +220,7 @@ const parseObjectEntries = (state: ObjectParseState): Effect.Effect<ParseStep<Or
     if (sep === '}') {
       return { cursor: { ...afterVal, index: afterVal.index + CHAR_STEP }, value: makeOrderedObject(nextAcc) }
     }
-    return yield* new PluginError({
-      kind: 'OrderedJson',
+    return yield* new OrderedJsonParseError({
       message: `Expected ',' or '}' at offset ${afterVal.index}`,
       offset: afterVal.index,
     })
@@ -234,7 +234,7 @@ interface ArrayParseState {
   parseVal: ValueParser
 }
 
-const parseArrayItems = (state: ArrayParseState): Effect.Effect<ParseStep<unknown[]>, PluginError> =>
+const parseArrayItems = (state: ArrayParseState): Effect.Effect<ParseStep<unknown[]>, OrderedJsonParseError> =>
   Effect.gen(function* () {
     const valStep = yield* state.parseVal(state.cursor, `${state.path}[${state.idx}]`)
     const afterVal = skipWs(valStep.cursor)
@@ -252,14 +252,13 @@ const parseArrayItems = (state: ArrayParseState): Effect.Effect<ParseStep<unknow
     if (sep === ']') {
       return { cursor: { ...afterVal, index: afterVal.index + CHAR_STEP }, value: nextAcc }
     }
-    return yield* new PluginError({
-      kind: 'OrderedJson',
+    return yield* new OrderedJsonParseError({
       message: `Expected ',' or ']' at offset ${afterVal.index}`,
       offset: afterVal.index,
     })
   })
 
-const parseKeyword = (cursor: ParseCursor, ch: string): Effect.Effect<ParseStep<unknown>, PluginError> => {
+const parseKeyword = (cursor: ParseCursor, ch: string): Effect.Effect<ParseStep<unknown>, OrderedJsonParseError> => {
   if (ch === 't' && cursor.text.startsWith('true', cursor.index)) {
     return Effect.succeed({ cursor: { ...cursor, index: cursor.index + TRUE_LEN }, value: true })
   }
@@ -270,8 +269,7 @@ const parseKeyword = (cursor: ParseCursor, ch: string): Effect.Effect<ParseStep<
     return Effect.succeed({ cursor: { ...cursor, index: cursor.index + NULL_LEN }, value: JSON_NULL })
   }
   return Effect.fail(
-    new PluginError({
-      kind: 'OrderedJson',
+    new OrderedJsonParseError({
       message: `Unexpected token '${ch}' at offset ${cursor.index}`,
       offset: cursor.index,
     }),
@@ -282,7 +280,7 @@ const parseValue: ValueParser = (cursor, path) =>
   Effect.gen(function* () {
     const cur = skipWs(cursor)
     if (cur.index >= cur.text.length) {
-      return yield* new PluginError({ kind: 'OrderedJson', message: 'Unexpected end of JSON', offset: cur.index })
+      return yield* new OrderedJsonParseError({ message: 'Unexpected end of JSON', offset: cur.index })
     }
     const ch = cur.text[cur.index] ?? ''
     if (ch === '{') {
@@ -310,12 +308,11 @@ const parseValue: ValueParser = (cursor, path) =>
 
 export const parseOrderedJson = Effect.fnUntraced(function* (
   text: string,
-): Effect.fn.Return<ParsedOrderedJson, PluginError> {
+): Effect.fn.Return<ParsedOrderedJson, OrderedJsonParseError> {
   const step = yield* parseValue({ index: ZERO, text, unsafeIntegers: [] }, '')
   const after = skipWs(step.cursor)
   if (after.index !== text.length) {
-    return yield* new PluginError({
-      kind: 'OrderedJson',
+    return yield* new OrderedJsonParseError({
       message: `Trailing characters at offset ${after.index}`,
       offset: after.index,
     })

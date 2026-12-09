@@ -1,9 +1,9 @@
-import { Data } from 'effect'
+import type { OrderedJsonParseError } from './error-ordered-json.ts'
+import type { PlannerTransitionError } from './error-planner.ts'
+import type { PluginProtocolError } from './error-protocol.ts'
 
-export type PluginErrorKind = 'OrderedJson' | 'CliArgument' | 'PluginProtocol' | 'KernelEvaluation'
+export { OrderedJsonParseError } from './error-ordered-json.ts'
+export { PlannerTransitionError } from './error-planner.ts'
+export { PluginProtocolError } from './error-protocol.ts'
 
-export class PluginError extends Data.TaggedError('PluginError')<{
-  kind: PluginErrorKind
-  message: string
-  offset?: number
-}> {}
+export type PluginDomainError = OrderedJsonParseError | PluginProtocolError | PlannerTransitionError

@@ -1,3 +1,5 @@
+import type { Result } from 'effect'
+
 export interface FiniteDomain {
   lo: number
   hi: number
@@ -204,7 +206,7 @@ export interface CompactKernelModel {
   }
 }
 
-export type ValidationOutcome = { ok: true } | { ok: false; reason: string }
+export type ValidationOutcome = Result.Result<void, string>
 
 export interface KernelStepResult {
   ok: boolean

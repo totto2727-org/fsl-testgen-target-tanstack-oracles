@@ -1,9 +1,10 @@
-import { Array, Effect, Predicate, Schema } from 'effect'
+import { Array, Effect, Predicate, Result, Schema } from 'effect'
 
 import { emitUnwiredEntryFile, toSnakeStem } from './emit-common.ts'
 import { emitLevel1Library } from './emit-level1.ts'
 import { emitLevel2Library } from './emit-level2.ts'
-import { PluginError } from './errors.ts'
+import type { PluginDomainError } from './errors.ts'
+import { PlannerTransitionError, PluginProtocolError } from './errors.ts'
 import { verifyKernelAgainstTraces } from './kernel-bfs.ts'
 import { compactKernelModel } from './kernel-compact.ts'
 import { createKernelEvaluator } from './kernel-eval.ts'
@@ -14,10 +15,10 @@ import type {
   TestgenScenario,
   TestgenWalkStep,
 } from './kernel-types.ts'
-import { asRecord, validateKernelForLevel2 } from './kernel-validate.ts'
+import { validateKernelForLevel2 } from './kernel-validate.ts'
 import type { OrderedObject } from './ordered-json.ts'
 import { getOrderedField, isOrderedObject, parseOrderedJson, toPlain } from './ordered-json.ts'
-import type { EffectPluginPlanner, KernelStatus } from './planner.ts'
+import type { EffectPluginPlanner, KernelStatus, PlannerResult } from './planner.ts'
 import { makeEffectPluginPlanner } from './planner.ts'
 
 const ZERO = 0
@@ -61,74 +62,6 @@ export const defaultPluginCliOptions = (): PluginCliOptions => ({
   runs: DEFAULT_RUNS,
 })
 
-const parsePositiveInt = (raw: string | undefined, flag: string): Effect.Effect<number, PluginError> => {
-  const val = Number(raw)
-  if (!Number.isInteger(val) || val < ONE) {
-    return Effect.fail(
-      new PluginError({ kind: 'CliArgument', message: `${flag} must be a positive integer, got ${raw ?? ''}` }),
-    )
-  }
-  return Effect.succeed(val)
-}
-
-const parseSeeds = (raw: string): Effect.Effect<number[], PluginError> => {
-  const seeds = raw
-    .split(',')
-    .map((part) => Number(part.trim()))
-    .filter((num) => Number.isInteger(num))
-  if (Array.isArrayEmpty(seeds)) {
-    return Effect.fail(
-      new PluginError({ kind: 'CliArgument', message: `--fixed-seeds requires at least one integer, got ${raw}` }),
-    )
-  }
-  return Effect.succeed(seeds)
-}
-
-const parseLevelFlag = (raw: string | undefined): Effect.Effect<GenerationLevel, PluginError> => {
-  const val = Number(raw)
-  return val === ONE || val === TWO
-    ? Effect.succeed(val)
-    : Effect.fail(new PluginError({ kind: 'CliArgument', message: `--level must be 1 or 2, got ${raw ?? ''}` }))
-}
-
-const parseNextArg = (
-  argv: string[],
-  idx: number,
-  opts: PluginCliOptions,
-): Effect.Effect<PluginCliOptions, PluginError> =>
-  Effect.gen(function* () {
-    if (idx >= argv.length) {
-      return opts
-    }
-    const arg = argv[idx] ?? ''
-    if (arg === '--library-only') {
-      return yield* parseNextArg(argv, idx + ONE, { ...opts, libraryOnly: true })
-    }
-    if (arg === '--level') {
-      const level = yield* parseLevelFlag(argv[idx + ONE])
-      return yield* parseNextArg(argv, idx + TWO, { ...opts, level })
-    }
-    if (arg === '--runs') {
-      const val = yield* parsePositiveInt(argv[idx + ONE], '--runs')
-      return yield* parseNextArg(argv, idx + TWO, { ...opts, runs: val })
-    }
-    if (arg === '--bases') {
-      const val = yield* parsePositiveInt(argv[idx + ONE], '--bases')
-      return yield* parseNextArg(argv, idx + TWO, { ...opts, bases: val })
-    }
-    if (arg === '--fixed-seeds') {
-      const seeds = yield* parseSeeds(argv[idx + ONE] ?? '')
-      return yield* parseNextArg(argv, idx + TWO, { ...opts, fixedSeeds: seeds })
-    }
-    return yield* new PluginError({ kind: 'CliArgument', message: `Unknown plugin argument: ${arg}` })
-  })
-
-export const parseCliOptions = Effect.fnUntraced(function* (
-  argv: string[],
-): Effect.fn.Return<PluginCliOptions, PluginError> {
-  return yield* parseNextArg(argv, ZERO, defaultPluginCliOptions())
-})
-
 const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown)
 const StepSchema = Schema.Struct({ action: Schema.String, params: UnknownRecordSchema })
 const WalkStepSchema = Schema.Struct({
@@ -164,31 +97,45 @@ const TestgenInputSchema = Schema.Struct({
   state: Schema.mutable(Schema.Array(Schema.String)),
   walk: WalkSchema,
 })
+const PluginRequestMetaSchema = Schema.Struct({
+  options: Schema.Struct({
+    unwired: Schema.optional(Schema.String),
+  }),
+  protocol: Schema.Literal(PROTOCOL_VERSION),
+})
 
 // oxlint-disable-next-line rules/prefer-non-unknown-decode -- Protocol payload arrives as untyped parsed JSON.
 const decodeRawTestgenInput = Schema.decodeUnknownEffect(TestgenInputSchema)
 
+// oxlint-disable-next-line rules/prefer-non-unknown-decode -- Protocol envelope arrives as untyped parsed JSON.
+const decodePluginRequestMeta = Schema.decodeUnknownEffect(PluginRequestMetaSchema)
+
+const runPlannerStep = (
+  step: string,
+  effect: Effect.Effect<PlannerResult>,
+): Effect.Effect<void, PlannerTransitionError> =>
+  effect.pipe(Effect.flatMap((res) => (res.ok ? Effect.void : Effect.fail(new PlannerTransitionError({ step })))))
+
 const decodeTestgenInput = Effect.fnUntraced(function* (
   plainRaw: unknown,
-): Effect.fn.Return<TestgenInput, PluginError> {
+): Effect.fn.Return<TestgenInput, PluginProtocolError> {
   const decoded = yield* decodeRawTestgenInput(plainRaw).pipe(
     Effect.mapError(
-      (cause) =>
-        new PluginError({ kind: 'PluginProtocol', message: `invalid testgen-input.v1 payload: ${String(cause)}` }),
+      (cause) => new PluginProtocolError({ message: `invalid testgen-input.v1 payload: ${String(cause)}` }),
     ),
   )
   const scenarios: TestgenScenario[] = decoded.scenarios.map((sc) => {
     const out: TestgenScenario = {
-      expected_states: sc.expected_states.map((st) => asRecord(st)),
-      initial_state: asRecord(sc.initial_state),
+      expected_states: sc.expected_states.map((st) => ({ ...st })),
+      initial_state: { ...sc.initial_state },
       name: sc.name,
-      steps: sc.steps.map((st) => ({ action: st.action, params: asRecord(st.params) })),
+      steps: sc.steps.map((st) => ({ action: st.action, params: { ...st.params } })),
     }
     if (Predicate.isString(sc.kind)) {
       out.kind = sc.kind
     }
     if (Predicate.isNotNullish(sc.forbidden_step)) {
-      out.forbidden_step = { action: sc.forbidden_step.action, params: asRecord(sc.forbidden_step.params) }
+      out.forbidden_step = { action: sc.forbidden_step.action, params: { ...sc.forbidden_step.params } }
     }
     if (Predicate.isString(sc.rejected_by)) {
       out.rejected_by = sc.rejected_by
@@ -197,8 +144,8 @@ const decodeTestgenInput = Effect.fnUntraced(function* (
   })
   const walkSteps: TestgenWalkStep[] = decoded.walk.steps.map((st) => ({
     action: st.action,
-    expected: asRecord(st.expected),
-    params: asRecord(st.params),
+    expected: { ...st.expected },
+    params: { ...st.params },
   }))
   const result: TestgenInput = {
     actions: decoded.actions.map((act) => ({ name: act.name, params: [...act.params] })),
@@ -208,7 +155,7 @@ const decodeTestgenInput = Effect.fnUntraced(function* (
     source: { digest: decoded.source.digest, name: decoded.source.name },
     spec: decoded.spec,
     state: [...decoded.state],
-    walk: { initial: asRecord(decoded.walk.initial), steps: walkSteps },
+    walk: { initial: { ...decoded.walk.initial }, steps: walkSteps },
   }
   if (Predicate.isObject(decoded.kernel)) {
     result.kernel = decoded.kernel
@@ -225,15 +172,15 @@ const resolveLevel2 = (plainInput: TestgenInput): Level2Resolution => {
     return { fallbackDetail: 'kernel is null (compose dialect)', kind: 'fallback', kstatus: 'Missing' }
   }
   const validation = validateKernelForLevel2(plainInput.kernel, plainInput)
-  if (!validation.ok) {
-    return { fallbackDetail: validation.reason, kind: 'fallback', kstatus: 'Unsupported' }
+  if (Result.isFailure(validation)) {
+    return { fallbackDetail: validation.failure, kind: 'fallback', kstatus: 'Unsupported' }
   }
   const compactModel = compactKernelModel(plainInput.kernel, plainInput)
   const evaluator = createKernelEvaluator(compactModel)
   const replay = verifyKernelAgainstTraces(evaluator, plainInput)
-  if (!replay.ok) {
+  if (Result.isFailure(replay)) {
     return {
-      fallbackDetail: `kernel self-verification failed (${replay.reason})`,
+      fallbackDetail: `kernel self-verification failed (${replay.failure})`,
       kind: 'fallback',
       kstatus: 'ReplayMismatch',
     }
@@ -245,14 +192,14 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
   planner: EffectPluginPlanner,
   rawInput: OrderedObject,
   params: { plainInput: TestgenInput; cliOpts: PluginCliOptions },
-): Effect.fn.Return<PluginResponse, PluginError> {
+): Effect.fn.Return<PluginResponse, PlannerTransitionError> {
   const { cliOpts, plainInput } = params
   const diagnostics: PluginDiagnostic[] = []
   const level2Res = cliOpts.level === ONE ? undefined : resolveLevel2(plainInput)
   const planEffect = Predicate.isNullish(level2Res)
     ? planner.planLevel1()
     : planner.planLevel2(level2Res.kind === 'ready' ? 'Ready' : level2Res.kstatus)
-  yield* planEffect
+  yield* runPlannerStep(Predicate.isNullish(level2Res) ? 'planLevel1' : 'planLevel2', planEffect)
 
   const planned = yield* planner.snapshot()
   if (planned.has_warning && Predicate.isNotNullish(level2Res) && level2Res.kind === 'fallback') {
@@ -280,7 +227,7 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
   const hasRejected = plainInput.scenarios.some(
     (sc) => sc.kind === 'forbidden' && Predicate.isNotNullish(sc.forbidden_step),
   )
-  yield* planner.emitResponse(hasState, hasEnabled, hasRejected)
+  yield* runPlannerStep('emitResponse', planner.emitResponse(hasState, hasEnabled, hasRejected))
   const emitted = yield* planner.snapshot()
 
   const files: PluginFileOutput[] = [{ content: libContent, path: libFilename }]
@@ -293,39 +240,39 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
 const extractRequestEnvelope = Effect.fnUntraced(function* (rawText: string) {
   const { unsafeIntegers, value: rawReq } = yield* parseOrderedJson(rawText)
   if (!isOrderedObject(rawReq)) {
-    return yield* new PluginError({ kind: 'PluginProtocol', message: 'plugin request must be a JSON object' })
+    return yield* new PluginProtocolError({ message: 'plugin request must be a JSON object' })
   }
   const protocol = getOrderedField(rawReq, 'protocol')
-  if (protocol !== PROTOCOL_VERSION) {
-    return yield* new PluginError({
-      kind: 'PluginProtocol',
-      message: `unsupported protocol ${JSON.stringify(protocol)}`,
-    })
-  }
   const rawInput = getOrderedField(rawReq, 'input')
   const rawOptions = getOrderedField(rawReq, 'options')
   if (!isOrderedObject(rawInput) || !isOrderedObject(rawOptions)) {
-    return yield* new PluginError({
-      kind: 'PluginProtocol',
+    return yield* new PluginProtocolError({
       message: 'plugin request must include object fields "input" and "options"',
     })
   }
-  return { rawInput, rawOptions, unsafeIntegers }
+  const meta = yield* decodePluginRequestMeta({ options: toPlain(rawOptions), protocol }).pipe(
+    Effect.mapError(
+      (cause) => new PluginProtocolError({ message: `invalid plugin request envelope: ${String(cause)}` }),
+    ),
+  )
+  return { rawInput, unsafeIntegers, unwired: meta.options.unwired }
 })
 
 export const handlePluginRequestJson = Effect.fnUntraced(function* (
   rawText: string,
   cliOpts: PluginCliOptions = defaultPluginCliOptions(),
-): Effect.fn.Return<PluginResponse, PluginError> {
-  const { rawInput, rawOptions, unsafeIntegers } = yield* extractRequestEnvelope(rawText)
-  const unwired = getOrderedField(rawOptions, 'unwired')
+): Effect.fn.Return<PluginResponse, PluginDomainError> {
+  const { rawInput, unsafeIntegers, unwired } = yield* extractRequestEnvelope(rawText)
   const planner = yield* makeEffectPluginPlanner()
-  yield* planner.configure(cliOpts.level === TWO ? 'L2' : 'L1', cliOpts.libraryOnly)
+  yield* runPlannerStep('configure', planner.configure(cliOpts.level === TWO ? 'L2' : 'L1', cliOpts.libraryOnly))
   const inputUnsafe = unsafeIntegers.filter((finding) => finding.path.startsWith('input.'))
-  yield* planner.receiveRequest(unwired === 'skip' ? 'Skip' : 'Fail', Array.isArrayEmpty(inputUnsafe))
+  yield* runPlannerStep(
+    'receiveRequest',
+    planner.receiveRequest(unwired === 'skip' ? 'Skip' : 'Fail', Array.isArrayEmpty(inputUnsafe)),
+  )
 
   if (unwired === 'skip') {
-    yield* planner.refuseUnwiredSkip()
+    yield* runPlannerStep('refuseUnwiredSkip', planner.refuseUnwiredSkip())
     const snap = yield* planner.snapshot()
     return {
       diagnostics: [
@@ -340,7 +287,7 @@ export const handlePluginRequestJson = Effect.fnUntraced(function* (
   }
 
   if (Array.isArrayNonEmpty(inputUnsafe)) {
-    yield* planner.refuseUnsafeInt()
+    yield* runPlannerStep('refuseUnsafeInt', planner.refuseUnsafeInt())
     const first = inputUnsafe[ZERO]
     return {
       diagnostics: [
@@ -354,11 +301,7 @@ export const handlePluginRequestJson = Effect.fnUntraced(function* (
     }
   }
 
-  yield* planner.acceptRequest()
+  yield* runPlannerStep('acceptRequest', planner.acceptRequest())
   const plainInput = yield* decodeTestgenInput(toPlain(rawInput))
   return yield* emitPlannedFiles(planner, rawInput, { cliOpts, plainInput })
 })
-
-export { PluginError } from './errors.ts'
-export { makeEffectPluginPlanner } from './planner.ts'
-export { parseOrderedJson, stringifyOrdered } from './ordered-json.ts'

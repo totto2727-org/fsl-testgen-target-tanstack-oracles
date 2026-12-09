@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Record } from 'effect'
+import { Array, Option, Predicate, Record, Result } from 'effect'
 
 import type {
   CompactKernelModel,
@@ -64,10 +64,9 @@ const verifyScenario = (
 export const verifyKernelAgainstTraces = (evaluator: KernelEvaluator, input: TestgenInput): ValidationOutcome => {
   const init = evaluator.initState()
   if (!matchesPartial(init, input.walk.initial)) {
-    return {
-      ok: false,
-      reason: `walk.initial mismatch: model=${JSON.stringify(init)} expected=${JSON.stringify(input.walk.initial)}`,
-    }
+    return Result.fail(
+      `walk.initial mismatch: model=${JSON.stringify(init)} expected=${JSON.stringify(input.walk.initial)}`,
+    )
   }
   const walkCheck = Array.reduce(
     input.walk.steps,
@@ -90,12 +89,12 @@ export const verifyKernelAgainstTraces = (evaluator: KernelEvaluator, input: Tes
     },
   )
   if (Predicate.isNotNullish(walkCheck.error)) {
-    return { ok: false, reason: walkCheck.error }
+    return Result.fail(walkCheck.error)
   }
   const scenarioErr = Array.reduce(input.scenarios, undefined as string | undefined, (acc, sc, idx) =>
     Predicate.isNotNullish(acc) ? acc : verifyScenario(evaluator, sc, idx),
   )
-  return Predicate.isNotNullish(scenarioErr) ? { ok: false, reason: scenarioErr } : { ok: true }
+  return Predicate.isNotNullish(scenarioErr) ? Result.fail(scenarioErr) : Result.succeed(undefined)
 }
 
 const extendRecord = (obj: Record<string, unknown>, key: string, val: unknown): Record<string, unknown> =>

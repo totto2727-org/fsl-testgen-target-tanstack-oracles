@@ -1,4 +1,4 @@
-import { Array, Option, Predicate, Record, Schema } from 'effect'
+import { Array, Option, Predicate, Record, Result, Schema } from 'effect'
 
 import type {
   FiniteDomain,
@@ -453,7 +453,7 @@ export const validateKernelForLevel2 = (
   input: TestgenInput,
 ): ValidationOutcome => {
   if (Predicate.isNullish(kernel)) {
-    return { ok: false, reason: 'kernel is null (compose dialect)' }
+    return Result.fail('kernel is null (compose dialect)')
   }
   const typesByName = new Map((kernel.types ?? []).map((decl) => [decl.name, decl]))
   const bodyErr =
@@ -464,12 +464,12 @@ export const validateKernelForLevel2 = (
     firstError(kernel.actions ?? [], (act) => checkAction(act, typesByName)) ??
     checkKernelProperties(kernel.properties, typesByName)
   if (Predicate.isNotNullish(bodyErr)) {
-    return { ok: false, reason: bodyErr }
+    return Result.fail(bodyErr)
   }
   const kernelActionsByPublic = new Map((kernel.actions ?? []).map((act) => [toPublicSpelling(act.name), act]))
   const missingAct = input.actions.find((pubAct) => !kernelActionsByPublic.has(pubAct.name))
   if (Predicate.isNotNullish(missingAct)) {
-    return { ok: false, reason: `public action "${missingAct.name}" not found in kernel.actions` }
+    return Result.fail(`public action "${missingAct.name}" not found in kernel.actions`)
   }
-  return { ok: true }
+  return Result.succeed(undefined)
 }

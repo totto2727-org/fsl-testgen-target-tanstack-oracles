@@ -33,15 +33,6 @@ CLI flags:
 - `--fixed-seeds <csv>`: Comma-separated fixed seeds for Level 2 (default: `1,2`)
 - `--bases <n>`: Default bases per constructed history for Level 2 (default: `3`)
 
-## Library API
-
-```ts
-import { defaultPluginCliOptions, handlePluginRequestJson } from '@totto2727/fsl-testgen-target-tanstack-oracles'
-import { Effect } from 'effect'
-
-const response = await Effect.runPromise(handlePluginRequestJson(requestJson, defaultPluginCliOptions()))
-```
-
 ## Repository layout
 
 Plugin source, self-hosting verification, and standalone examples are separated by responsibility:

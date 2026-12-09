@@ -3,8 +3,10 @@
 ## Repository structure
 
 ```text
-src/plugin.ts         Public library entry point and Protocol 1 request handler
 src/cli.ts            Node CLI entry point (fsl-testgen-target-tanstack-oracles)
+src/command.ts        effect/cli command, flags, and Protocol 1 stderr-safe presenter
+src/plugin.ts         Protocol 1 request handler and generation pipeline
+src/errors.ts         Schema.TaggedError domain error definitions
 src/planner.ts        Formal state machine implementing self-hosting/tanstack_oracles_plugin.fsl
 src/ordered-json.ts   Order-preserving JSON parser/serializer with safe-integer checks
 src/kernel-*.ts       Kernel v1 AST validation, compaction, evaluation, and BFS synthesis
@@ -22,7 +24,7 @@ vite.config.ts        Vite+ formatter, linter (@totto2727/oxlint library preset)
 - `vp run fix`: Format and apply supported lint fixes (`vp check --fix`).
 - `vp run check`: Verify formatting, Oxlint (`@totto2727/oxlint/preset/library`), and strictest TypeScript types.
 - `vp run test`: Run Effect unit tests (`src/**/*.test.ts`), self-hosting oracle suite (`self-hosting/**/*.oracle.test.ts`), and example oracle suites (`examples/**/*.oracle.test.ts`).
-- `vp run build`: Build `dist/index.js`, `dist/index.d.ts`, and executable `dist/cli.mjs` via `vp pack`.
+- `vp run build`: Build executable `dist/cli.mjs` via `vp pack`.
 - `vp run ci`: Run `check`, `test`, and `build`.
 - `vp exec oracle-gaps --package . --source <file>`: Run mutation-based oracle gap analysis.
 
