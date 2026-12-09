@@ -1,0 +1,204 @@
+fsl 5
+// Finite-slot formal model of an RFC 6901/6902 JSON document & patch engine.
+// Models primitive type tags, nested parent existence, escaped pointer keys,
+// bounded array append/replace/remove (with left-shift), and atomic multi-op
+// batch rollback. Concrete recursive JsonValue and serialize/parse round-trip
+// live in src/json-doc.ts and tests/json_doc.adapter.ts.
+
+@requirement("REQ-JSON-000", "JSON document patch, pointer resolution, and atomic rollback contract")
+spec JsonDocument {
+  enum SlotVal { Missing, VNull, VFalse, VTrue, VNum, VStr }
+  enum PrimVal { PNull, PFalse, PTrue, PNum, PStr }
+
+  type ArrIdx = 0..2
+  type ArrLen = 0..3
+
+  state {
+    a: SlotVal,
+    b: SlotVal,
+    nested_exists: Bool,
+    nested_x: SlotVal,
+    arr_exists: Bool,
+    arr_len: ArrLen,
+    arr: Map<ArrIdx, SlotVal>,
+    roundtrip_ok: Bool
+  }
+
+  init {
+    a = Missing
+    b = Missing
+    nested_exists = false
+    nested_x = Missing
+    arr_exists = false
+    arr_len = 0
+    forall i: ArrIdx {
+      arr[i] = Missing
+    }
+    roundtrip_ok = true
+  }
+
+  @requirement("REQ-JSON-001", "add sets or overwrites root field /a with a typed primitive value")
+  action add_a(v: PrimVal) {
+    a = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    ensures a != Missing
+    ensures roundtrip_ok
+  }
+
+  @requirement("REQ-JSON-001", "replace updates /a only when /a already exists")
+  action replace_a(v: PrimVal) {
+    requires a != Missing
+    a = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    ensures a != Missing
+  }
+
+  @requirement("REQ-JSON-001", "remove deletes /a only when /a exists")
+  action remove_a() {
+    requires a != Missing
+    a = Missing
+    ensures a == Missing
+  }
+
+  @requirement("REQ-JSON-002", "move transfers /a to escaped pointer /a~1b~0c and removes /a")
+  action move_a_to_b() {
+    requires a != Missing
+    b = a
+    a = Missing
+    ensures a == Missing
+    ensures b == old(a)
+  }
+
+  @requirement("REQ-JSON-003", "create /nested object container when absent")
+  action init_nested() {
+    requires not nested_exists
+    nested_exists = true
+    nested_x = Missing
+    ensures nested_exists
+    ensures nested_x == Missing
+  }
+
+  @requirement("REQ-JSON-003", "remove /nested object container and its child /nested/x")
+  action remove_nested() {
+    requires nested_exists
+    nested_exists = false
+    nested_x = Missing
+    ensures not nested_exists
+    ensures nested_x == Missing
+  }
+
+  @requirement("REQ-JSON-003", "add /nested/x requires parent /nested to exist")
+  action add_nested_x(v: PrimVal) {
+    requires nested_exists
+    nested_x = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    ensures nested_x != Missing
+  }
+
+  @requirement("REQ-JSON-003", "replace /nested/x requires both parent /nested and /nested/x to exist")
+  action replace_nested_x(v: PrimVal) {
+    requires nested_exists
+    requires nested_x != Missing
+    nested_x = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    ensures nested_x != Missing
+  }
+
+  @requirement("REQ-JSON-004", "create /items array container when absent")
+  action init_arr() {
+    requires not arr_exists
+    arr_exists = true
+    arr_len = 0
+    forall i: ArrIdx {
+      arr[i] = Missing
+    }
+    ensures arr_exists
+    ensures arr_len == 0
+  }
+
+  @requirement("REQ-JSON-004", "append to /items/- requires array existence and capacity < 3")
+  action arr_append(v: PrimVal) {
+    requires arr_exists
+    requires arr_len < 3
+    let sv = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    if arr_len == 0 {
+      arr[0] = sv
+    } else {
+      if arr_len == 1 {
+        arr[1] = sv
+      } else {
+        arr[2] = sv
+      }
+    }
+    arr_len = arr_len + 1
+    ensures arr_len == old(arr_len) + 1
+  }
+
+  @requirement("REQ-JSON-004", "replace /items/<idx> requires array existence and idx < arr_len")
+  action arr_replace(idx: ArrIdx, v: PrimVal) {
+    requires arr_exists
+    requires idx < arr_len
+    arr[idx] = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    ensures arr[idx] != Missing
+  }
+
+  @requirement("REQ-JSON-004", "remove /items/<idx> deletes the element and left-shifts trailing elements")
+  action arr_remove(idx: ArrIdx) {
+    requires arr_exists
+    requires idx < arr_len
+    if idx == 0 {
+      arr[0] = arr[1]
+      arr[1] = arr[2]
+      arr[2] = Missing
+    } else {
+      if idx == 1 {
+        arr[1] = arr[2]
+        arr[2] = Missing
+      } else {
+        arr[2] = Missing
+      }
+    }
+    arr_len = arr_len - 1
+    ensures arr_len == old(arr_len) - 1
+  }
+
+  @requirement("REQ-JSON-005", "atomic two-op batch [add /a, replace /nested/x] commits both or rolls back /a")
+  action atomic_batch_set(v: PrimVal) {
+    requires nested_exists
+    requires nested_x != Missing
+    let sv = if v == PNull then VNull else if v == PFalse then VFalse else if v == PTrue then VTrue else if v == PNum then VNum else VStr
+    a = sv
+    nested_x = sv
+    ensures a == nested_x
+    ensures a != Missing
+  }
+
+  @requirement("REQ-JSON-003", "child /nested/x cannot exist without parent /nested")
+  invariant NestedChildRequiresParent {
+    not nested_exists => nested_x == Missing
+  }
+
+  @requirement("REQ-JSON-004", "array slots are dense in 0..<arr_len and Missing at or above arr_len")
+  invariant ArrayDenseAndBounded {
+    (not arr_exists => arr_len == 0) and
+    forall i: ArrIdx {
+      (i < arr_len => arr[i] != Missing) and (i >= arr_len => arr[i] == Missing)
+    }
+  }
+
+  @requirement("REQ-JSON-000", "custom JSON stringify and parse round-trip always preserves document equality")
+  invariant RoundtripAlwaysHolds {
+    roundtrip_ok
+  }
+
+  @requirement("REQ-JSON-002", "escaped pointer target /a~1b~0c is reachable via move")
+  reachable ReachMovedToEscapedKey {
+    b != Missing and a == Missing
+  }
+
+  @requirement("REQ-JSON-004", "full 3-element array with mixed types is reachable")
+  reachable ReachFullMixedArray {
+    arr_exists and arr_len == 3 and arr[0] == VNull and arr[1] == VNum and arr[2] == VStr
+  }
+
+  @requirement("REQ-JSON-005", "atomic batch commit sets both /a and /nested/x to matching values")
+  reachable ReachAtomicCommit {
+    nested_exists and a == VTrue and nested_x == VTrue
+  }
+}

@@ -1,0 +1,317 @@
+fsl 5
+// Language-agnostic formal specification of the fsl-testgen target plugin
+// for @tanstack/oracles (Protocol 1).
+//
+// Modeling assumptions (representation-only):
+// - ASSUME-1: A single plugin invocation processes one request lifecycle
+//   (Idle -> Received -> Validated -> Planned -> Emitted | Refused -> Idle);
+//   finish_cycle() models sequential invocations in a reusable planner state machine.
+// - ASSUME-2: Concrete AST/template rendering is abstracted into KernelStatus
+//   (Ready, Missing, Unsupported, ReplayMismatch) and calibration premises
+//   (has_state, has_enabled, has_rejected).
+
+@requirement("REQ-PLUGIN-000", "fsl-testgen Protocol 1 target plugin contract for @tanstack/oracles")
+spec TanstackOraclesPlugin {
+  enum Phase { Idle, Received, Validated, Planned, Emitted, Refused }
+  enum Level { L1, L2 }
+  enum UnwiredMode { Fail, Skip }
+  enum KernelStatus { Ready, Missing, Unsupported, ReplayMismatch }
+  enum RefuseReason { NoRefusal, UnwiredSkipRefused, UnsafeIntegerRefused }
+  enum FallbackReason { NoFallback, KernelNull, KernelUnsupported, ReplayMismatchFallback }
+
+  type FileCount = 0..2
+  type CalCount = 0..3
+
+  state {
+    phase: Phase,
+    requested_level: Level,
+    library_only: Bool,
+    unwired_mode: UnwiredMode,
+    safe_ints: Bool,
+    kernel_status: KernelStatus,
+    effective_level: Level,
+    refuse_reason: RefuseReason,
+    fallback_reason: FallbackReason,
+    has_warning: Bool,
+    has_error: Bool,
+    file_count: FileCount,
+    cal_count: CalCount,
+    unwired_fails: Bool
+  }
+
+  init {
+    phase = Idle
+    requested_level = L2
+    library_only = false
+    unwired_mode = Fail
+    safe_ints = true
+    kernel_status = Ready
+    effective_level = L2
+    refuse_reason = NoRefusal
+    fallback_reason = NoFallback
+    has_warning = false
+    has_error = false
+    file_count = 0
+    cal_count = 0
+    unwired_fails = false
+  }
+
+  @requirement("REQ-CFG-001", "CLI options requested_level and library_only can be configured while idle")
+  action configure(level: Level, lib_only: Bool) {
+    requires phase == Idle
+    requested_level = level
+    library_only = lib_only
+    ensures phase == Idle
+    ensures requested_level == level
+    ensures library_only == lib_only
+  }
+
+  @requirement("REQ-PROTO-001", "receive one plugin-request.v1 envelope with unwired mode and safe-int status")
+  action receive_request(unwired: UnwiredMode, safe: Bool) {
+    requires phase == Idle
+    phase = Received
+    unwired_mode = unwired
+    safe_ints = safe
+    refuse_reason = NoRefusal
+    fallback_reason = NoFallback
+    has_warning = false
+    has_error = false
+    file_count = 0
+    cal_count = 0
+    unwired_fails = false
+    ensures phase == Received
+  }
+
+  @requirement("REQ-UNWIRED-002", "refuse unwired=skip (--allow-unwired) with error diagnostic and zero files")
+  action refuse_unwired_skip() {
+    requires phase == Received
+    requires unwired_mode == Skip
+    phase = Refused
+    has_error = true
+    has_warning = false
+    refuse_reason = UnwiredSkipRefused
+    file_count = 0
+    cal_count = 0
+    unwired_fails = false
+    ensures phase == Refused
+    ensures file_count == 0
+  }
+
+  @requirement("REQ-INT-001", "refuse inputs containing integers outside JS safe range with error diagnostic")
+  action refuse_unsafe_int() {
+    requires phase == Received
+    requires unwired_mode == Fail
+    requires not safe_ints
+    phase = Refused
+    has_error = true
+    has_warning = false
+    refuse_reason = UnsafeIntegerRefused
+    file_count = 0
+    cal_count = 0
+    unwired_fails = false
+    ensures phase == Refused
+    ensures file_count == 0
+  }
+
+  @requirement("REQ-PROTO-002", "accept requests with unwired=fail and safe integers for level planning")
+  action accept_request() {
+    requires phase == Received
+    requires unwired_mode == Fail
+    requires safe_ints
+    phase = Validated
+    ensures phase == Validated
+  }
+
+  @requirement("REQ-LVL-001", "explicit Level 1 selection stays at Level 1 without fallback warning")
+  action plan_level1() {
+    requires phase == Validated
+    requires requested_level == L1
+    phase = Planned
+    effective_level = L1
+    fallback_reason = NoFallback
+    has_warning = false
+    ensures phase == Planned
+    ensures effective_level == L1
+  }
+
+  @requirement("REQ-LVL-002", "Level 2 runs when kernel is ready and falls back to Level 1 with warning otherwise")
+  action plan_level2(kstatus: KernelStatus) {
+    requires phase == Validated
+    requires requested_level == L2
+    phase = Planned
+    kernel_status = kstatus
+    if kstatus == Ready {
+      effective_level = L2
+      fallback_reason = NoFallback
+      has_warning = false
+    } else {
+      effective_level = L1
+      has_warning = true
+      if kstatus == Missing {
+        fallback_reason = KernelNull
+      } else {
+        if kstatus == Unsupported {
+          fallback_reason = KernelUnsupported
+        } else {
+          fallback_reason = ReplayMismatchFallback
+        }
+      }
+    }
+    ensures phase == Planned
+  }
+
+  @requirement("REQ-EMIT-001", "emit 1 file for library-only or 2 files by default with statically valid calibrations")
+  action emit_response(has_state: Bool, has_enabled: Bool, has_rejected: Bool) {
+    requires phase == Planned
+    phase = Emitted
+    unwired_fails = true
+    if library_only {
+      file_count = 1
+    } else {
+      file_count = 2
+    }
+    if effective_level == L1 {
+      cal_count = (if has_state then 1 else 0) + (if has_rejected then 1 else 0)
+    } else {
+      cal_count = (if has_state then 1 else 0) + (if has_state and has_enabled then 1 else 0) + (if has_rejected then 1 else 0)
+    }
+    ensures phase == Emitted
+    ensures unwired_fails
+  }
+
+  @requirement("REQ-SESSION-001", "complete emitted or refused cycle and return to Idle for next request")
+  action finish_cycle() {
+    requires phase == Emitted or phase == Refused
+    phase = Idle
+    unwired_mode = Fail
+    safe_ints = true
+    kernel_status = Ready
+    effective_level = requested_level
+    refuse_reason = NoRefusal
+    fallback_reason = NoFallback
+    has_warning = false
+    has_error = false
+    file_count = 0
+    cal_count = 0
+    unwired_fails = false
+    ensures phase == Idle
+  }
+
+  @requirement("REQ-UNWIRED-002", "refused responses emit zero files, carry an error and no warning, and match input cause")
+  invariant RefusedEmitsNoFiles {
+    phase == Refused => (
+      file_count == 0 and has_error and not has_warning and not unwired_fails and cal_count == 0 and (
+        (refuse_reason == UnwiredSkipRefused and unwired_mode == Skip) or
+        (refuse_reason == UnsafeIntegerRefused and unwired_mode == Fail and not safe_ints)
+      )
+    )
+  }
+
+  @requirement("REQ-PROTO-001", "pre-decision phases carry no diagnostics and Planned carries no error")
+  invariant CleanDiagnosticsByPhase {
+    ((phase == Idle or phase == Received or phase == Validated) => (not has_error and not has_warning and refuse_reason == NoRefusal and fallback_reason == NoFallback)) and
+    (phase == Planned => (not has_error and refuse_reason == NoRefusal))
+  }
+
+  @requirement("REQ-EMIT-001", "emitted responses have no error, enforce unwired failure, and match library_only file count")
+  invariant EmittedFileContract {
+    phase == Emitted => (not has_error and unwired_fails and refuse_reason == NoRefusal and ((library_only and file_count == 1) or (not library_only and file_count == 2)))
+  }
+
+  @requirement("REQ-LVL-002", "effective Level 2 requires requested Level 2 with a ready kernel and no fallback warning")
+  invariant Level2RequiresReadyKernel {
+    (phase == Planned or phase == Emitted) and effective_level == L2 => (requested_level == L2 and kernel_status == Ready and not has_warning and fallback_reason == NoFallback)
+  }
+
+  @requirement("REQ-LVL-002", "Level 2 with non-ready kernel always degrades to Level 1 with a matching fallback warning")
+  invariant FallbackAlwaysDegradesWithWarning {
+    (phase == Planned or phase == Emitted) and requested_level == L2 and kernel_status != Ready => (
+      effective_level == L1 and has_warning and (
+        (kernel_status == Missing and fallback_reason == KernelNull) or
+        (kernel_status == Unsupported and fallback_reason == KernelUnsupported) or
+        (kernel_status == ReplayMismatch and fallback_reason == ReplayMismatchFallback)
+      )
+    )
+  }
+
+  @requirement("REQ-LVL-001", "explicit Level 1 never emits a fallback warning or upgrades to Level 2")
+  invariant ExplicitL1HasNoFallback {
+    (phase == Planned or phase == Emitted) and requested_level == L1 => (effective_level == L1 and not has_warning and fallback_reason == NoFallback)
+  }
+
+  @requirement("REQ-PROTO-002", "validated, planned, and emitted requests always satisfy unwired=fail and safe_ints")
+  invariant AcceptedInputsAreSafe {
+    (phase == Validated or phase == Planned or phase == Emitted) => (unwired_mode == Fail and safe_ints)
+  }
+
+  @requirement("REQ-PROTO-001", "error and warning diagnostics are mutually exclusive")
+  invariant ErrorAndWarningDisjoint {
+    not (has_error and has_warning)
+  }
+
+  @requirement("REQ-EMIT-001", "Level 1 emits at most 2 calibrations; non-emitted phases emit 0 files")
+  invariant CalibrationAndFileBounds {
+    (phase == Emitted and effective_level == L1 => cal_count <= 2) and
+    (phase != Emitted => (file_count == 0 and cal_count == 0 and not unwired_fails))
+  }
+
+  @requirement("REQ-PROTO-002", "refusal can only transition directly from Received and never after planning or emitting")
+  trans RefusalOnlyFromReceived {
+    phase == Refused => old(phase) == Received
+  }
+
+  @requirement("REQ-LVL-001", "planning can only transition directly from Validated")
+  trans PlanOnlyFromValidated {
+    phase == Planned => old(phase) == Validated
+  }
+
+  @requirement("REQ-EMIT-001", "emitting can only transition directly from Planned")
+  trans EmitOnlyFromPlanned {
+    phase == Emitted => old(phase) == Planned
+  }
+
+  @requirement("REQ-EMIT-001", "Level 2 default 2-file emission with full calibrations is reachable")
+  reachable ReachL2DefaultTwoFiles {
+    phase == Emitted and effective_level == L2 and file_count == 2 and cal_count == 3
+  }
+
+  @requirement("REQ-EMIT-001", "Level 2 library-only 1-file emission is reachable")
+  reachable ReachL2LibraryOnly {
+    phase == Emitted and effective_level == L2 and file_count == 1
+  }
+
+  @requirement("REQ-LVL-001", "explicit Level 1 direct emission without warning is reachable")
+  reachable ReachL1Direct {
+    phase == Emitted and requested_level == L1 and effective_level == L1 and not has_warning
+  }
+
+  @requirement("REQ-LVL-002", "compose kernel=null fallback to Level 1 with warning is reachable")
+  reachable ReachFallbackCompose {
+    phase == Emitted and fallback_reason == KernelNull and effective_level == L1 and has_warning
+  }
+
+  @requirement("REQ-LVL-002", "unsupported kernel fallback to Level 1 with warning is reachable")
+  reachable ReachFallbackUnsupported {
+    phase == Emitted and fallback_reason == KernelUnsupported and effective_level == L1 and has_warning
+  }
+
+  @requirement("REQ-LVL-002", "kernel replay mismatch fallback to Level 1 with warning is reachable")
+  reachable ReachFallbackReplayMismatch {
+    phase == Emitted and fallback_reason == ReplayMismatchFallback and effective_level == L1 and has_warning
+  }
+
+  @requirement("REQ-UNWIRED-002", "unwired=skip refusal with zero files is reachable")
+  reachable ReachRefusedUnwiredSkip {
+    phase == Refused and refuse_reason == UnwiredSkipRefused and file_count == 0
+  }
+
+  @requirement("REQ-INT-001", "unsafe integer refusal with zero files is reachable")
+  reachable ReachRefusedUnsafeInt {
+    phase == Refused and refuse_reason == UnsafeIntegerRefused and file_count == 0
+  }
+
+  @requirement("REQ-EMIT-001", "governance-style Level 2 emission without enabled steps (cal_count == 2) is reachable")
+  reachable ReachL2NoEnabledCalibrations {
+    phase == Emitted and effective_level == L2 and cal_count == 2
+  }
+}

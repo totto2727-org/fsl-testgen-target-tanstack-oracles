@@ -1,0 +1,111 @@
+fsl 5
+// Finite-domain formal specification of FizzBuzz classification, range generation,
+// and category counting over integers 0..15 (0 models the out-of-range lower boundary).
+
+@requirement("REQ-FB-000", "FizzBuzz classification and range summary contract")
+spec FizzBuzz {
+  enum Label { Unset, Plain, Fizz, Buzz, FizzBuzz }
+
+  type Input = 0..15
+  type ValidInput = 1..15
+  type Count = 0..15
+
+  state {
+    last_input: Input,
+    last_label: Label,
+    last_plain: Input,
+    range_total: Count,
+    fizz_count: Count,
+    buzz_count: Count,
+    fizzbuzz_count: Count,
+    plain_count: Count
+  }
+
+  init {
+    last_input = 0
+    last_label = Unset
+    last_plain = 0
+    range_total = 0
+    fizz_count = 0
+    buzz_count = 0
+    fizzbuzz_count = 0
+    plain_count = 0
+  }
+
+  @requirement("REQ-FB-001", "classify a single positive integer with FizzBuzz taking precedence over Fizz and Buzz")
+  action eval_one(n: Input) {
+    requires n >= 1
+    last_input = n
+    if n % 3 == 0 and n % 5 == 0 {
+      last_label = FizzBuzz
+      last_plain = 0
+    } else {
+      if n % 3 == 0 {
+        last_label = Fizz
+        last_plain = 0
+      } else {
+        if n % 5 == 0 {
+          last_label = Buzz
+          last_plain = 0
+        } else {
+          last_label = Plain
+          last_plain = n
+        }
+      }
+    }
+    ensures last_input == n
+    ensures last_label != Unset
+  }
+
+  @requirement("REQ-FB-002", "summarize FizzBuzz counts over an inclusive valid integer range [start, end]")
+  action eval_range(start: Input, end: Input) {
+    requires start >= 1
+    requires end >= 1
+    requires start <= end
+    range_total = end - start + 1
+    fizzbuzz_count = count(k: ValidInput where k >= start and k <= end and k % 3 == 0 and k % 5 == 0)
+    fizz_count = count(k: ValidInput where k >= start and k <= end and k % 3 == 0 and k % 5 != 0)
+    buzz_count = count(k: ValidInput where k >= start and k <= end and k % 3 != 0 and k % 5 == 0)
+    plain_count = count(k: ValidInput where k >= start and k <= end and k % 3 != 0 and k % 5 != 0)
+    ensures range_total == fizz_count + buzz_count + fizzbuzz_count + plain_count
+  }
+
+  @requirement("REQ-FB-001", "last_label and last_plain always match the divisibility rules for last_input")
+  invariant LastClassificationConsistent {
+    (last_input == 0 => (last_label == Unset and last_plain == 0)) and
+    (last_input >= 1 and last_input % 15 == 0 => (last_label == FizzBuzz and last_plain == 0)) and
+    (last_input >= 1 and last_input % 3 == 0 and last_input % 5 != 0 => (last_label == Fizz and last_plain == 0)) and
+    (last_input >= 1 and last_input % 3 != 0 and last_input % 5 == 0 => (last_label == Buzz and last_plain == 0)) and
+    (last_input >= 1 and last_input % 3 != 0 and last_input % 5 != 0 => (last_label == Plain and last_plain == last_input))
+  }
+
+  @requirement("REQ-FB-002", "summary counts always partition range_total")
+  invariant RangeCountsPartitionTotal {
+    fizz_count + buzz_count + fizzbuzz_count + plain_count == range_total
+  }
+
+  @requirement("REQ-FB-001", "FizzBuzz classification is reachable")
+  reachable ReachFizzBuzz {
+    last_label == FizzBuzz
+  }
+
+  @requirement("REQ-FB-001", "Fizz classification is reachable")
+  reachable ReachFizz {
+    last_label == Fizz
+  }
+
+  @requirement("REQ-FB-001", "Buzz classification is reachable")
+  reachable ReachBuzz {
+    last_label == Buzz
+  }
+
+  @requirement("REQ-FB-001", "Plain number classification is reachable")
+  reachable ReachPlain {
+    last_label == Plain and last_plain > 0
+  }
+
+  @requirement("REQ-FB-002", "full range 1..15 summary reaches exact counts (4 Fizz, 2 Buzz, 1 FizzBuzz, 8 Plain)")
+  reachable ReachFullRange15 {
+    range_total == 15 and fizz_count == 4 and buzz_count == 2 and fizzbuzz_count == 1 and plain_count == 8
+  }
+}

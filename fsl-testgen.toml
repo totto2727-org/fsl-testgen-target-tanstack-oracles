@@ -1,0 +1,15 @@
+[targets.tanstack-oracles]
+command = ["node", "dist/cli.mjs"]
+timeout_seconds = 30
+
+[targets.tanstack-oracles-l1]
+command = ["node", "dist/cli.mjs", "--level", "1"]
+timeout_seconds = 30
+
+[targets.tanstack-oracles-l1-lib]
+command = ["node", "dist/cli.mjs", "--level", "1", "--library-only"]
+timeout_seconds = 30
+
+[targets.tanstack-oracles-l2-lib]
+command = ["node", "dist/cli.mjs", "--level", "2", "--library-only"]
+timeout_seconds = 30

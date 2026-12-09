@@ -1,12 +1,15 @@
 {
-  "name": "template-vite-plus-lib",
-  "version": "0.0.0",
+  "name": "@totto2727/fsl-testgen-target-tanstack-oracles",
+  "version": "0.1.0",
   "private": true,
-  "description": "A simple TypeScript library with Vite+",
+  "description": "fsl-testgen Protocol 1 target plugin generating @tanstack/oracles Vitest suites",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/totto2727-org/template-vite-plus-lib.git"
+    "url": "git+https://github.com/totto2727-org/fsl-testgen-target-tanstack-oracles.git"
+  },
+  "bin": {
+    "fsl-testgen-target-tanstack-oracles": "./dist/cli.mjs"
   },
   "files": [
     "dist"
@@ -23,16 +26,22 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
+  "dependencies": {
+    "@effect/platform-node": "^4.2.0",
+    "effect": "^4.2.0"
+  },
   "devDependencies": {
     "@effect/vitest": "^4.2.0",
+    "@tanstack/oracles": "0.0.1",
     "@totto2727/gitignore-patterns": "^0.1.0",
     "@totto2727/oxlint": "^0.7.0",
     "@tsconfig/node-ts": "^23.6.5",
     "@tsconfig/strictest": "^2.0.9",
     "@types/node": "^24.19.2",
-    "effect": "^4.2.0",
+    "fast-check": "^4.11.0",
     "typescript": "^7.0.2",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "5.1.0"
   },
   "engines": {
     "node": ">=24"
