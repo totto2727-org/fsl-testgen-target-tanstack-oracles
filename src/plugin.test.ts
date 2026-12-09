@@ -214,14 +214,14 @@ describe('planner', () => {
     Effect.gen(function* () {
       expect.assertions(4)
       const planner = yield* makeEffectPluginPlanner()
-      const cfg = yield* planner.configure('L2', true)
+      const cfg = yield* planner.configure('Model', true)
       expect(cfg.ok).toBe(true)
       yield* planner.receiveRequest('Fail', true)
       yield* planner.acceptRequest()
-      yield* planner.planLevel2('Missing')
+      yield* planner.planModel('Missing')
       const planned = yield* planner.snapshot()
       expect(planned).toMatchObject({
-        effective_level: 'L1',
+        effective_mode: 'Traces',
         fallback_reason: 'KernelNull',
         has_warning: true,
       })
@@ -234,7 +234,7 @@ describe('planner', () => {
 })
 
 describe('effect/cli command and stdout purity', () => {
-  effect('runs default Level 2 CLI and emits single-line Protocol 1 JSON on stdout', () =>
+  effect('runs default model-based CLI and emits single-line Protocol 1 JSON on stdout', () =>
     Effect.gen(function* () {
       expect.assertions(5)
       const req = JSON.stringify({ input: MINIMAL_KERNEL_INPUT, options: { unwired: 'fail' }, protocol: 1 })
@@ -244,39 +244,37 @@ describe('effect/cli command and stdout purity', () => {
       expect(stdout.endsWith('\n')).toBe(true)
       const parsed = yield* decodePluginResponseJson(stdout)
       expect(parsed.files).toHaveLength(2)
-      expect(parsed.files[0]?.content).toContain('partial_operation_failed')
+      expect(parsed.files[0]?.content).toContain('"fsl:counter_spec:model"')
     }),
   )
 
-  effect('supports --level 1 --library-only flags', () =>
-    Effect.gen(function* () {
-      expect.assertions(3)
-      const req = JSON.stringify({ input: MINIMAL_KERNEL_INPUT, options: { unwired: 'fail' }, protocol: 1 })
-      const l1 = yield* invokeCli(['--level', '1', '--library-only'], req)
-      expect(l1.stderr).toBe('')
-      const l1Res = yield* decodePluginResponseJson(l1.stdout)
-      expect(l1Res.files).toHaveLength(1)
-      expect(l1Res.files[0]?.path).toBe('counter_spec.fsl-lib.ts')
-    }),
-  )
-
-  effect('supports --level 2 --runs, --fixed-seeds, and --bases flags', () =>
+  effect('supports --traces-only --library-only flags', () =>
     Effect.gen(function* () {
       expect.assertions(4)
       const req = JSON.stringify({ input: MINIMAL_KERNEL_INPUT, options: { unwired: 'fail' }, protocol: 1 })
-      const l2 = yield* invokeCli(
-        ['--level', '2', '--library-only', '--runs', '10', '--fixed-seeds', '3,4', '--bases', '5'],
-        req,
-      )
-      expect(l2.stderr).toBe('')
-      const l2Res = yield* decodePluginResponseJson(l2.stdout)
-      expect(l2Res.files[0]?.content).toContain('runs: config.runs ?? 10')
-      expect(l2Res.files[0]?.content).toContain('fixedSeeds: config.fixedSeeds ?? [3, 4]')
-      expect(l2Res.files[0]?.content).toContain('bases: config.bases ?? 5')
+      const traces = yield* invokeCli(['--traces-only', '--library-only'], req)
+      expect(traces.stderr).toBe('')
+      const tracesRes = yield* decodePluginResponseJson(traces.stdout)
+      expect(tracesRes.files).toHaveLength(1)
+      expect(tracesRes.files[0]?.path).toBe('counter_spec.fsl-lib.ts')
+      expect(tracesRes.files[0]?.content).toContain('"fsl:counter_spec:traces"')
     }),
   )
 
-  effect('rejects invalid flags and invalid --fixed-seeds values with empty stdout and stderr message', () =>
+  effect('supports --runs, --fixed-seeds, and --bases flags in default model-based mode', () =>
+    Effect.gen(function* () {
+      expect.assertions(4)
+      const req = JSON.stringify({ input: MINIMAL_KERNEL_INPUT, options: { unwired: 'fail' }, protocol: 1 })
+      const model = yield* invokeCli(['--library-only', '--runs', '10', '--fixed-seeds', '3,4', '--bases', '5'], req)
+      expect(model.stderr).toBe('')
+      const modelRes = yield* decodePluginResponseJson(model.stdout)
+      expect(modelRes.files[0]?.content).toContain('runs: config.runs ?? 10')
+      expect(modelRes.files[0]?.content).toContain('fixedSeeds: config.fixedSeeds ?? [3, 4]')
+      expect(modelRes.files[0]?.content).toContain('bases: config.bases ?? 5')
+    }),
+  )
+
+  effect('rejects removed --level flag and invalid --fixed-seeds values with empty stdout and stderr message', () =>
     Effect.gen(function* () {
       expect.assertions(21)
       const req = JSON.stringify({ input: MINIMAL_KERNEL_INPUT, options: { unwired: 'fail' }, protocol: 1 })
@@ -285,7 +283,7 @@ describe('effect/cli command and stdout purity', () => {
         ['--fixed-seeds', ''],
         ['--fixed-seeds', '1,'],
         ['--fixed-seeds', 'abc'],
-        ['--level', '3'],
+        ['--level', '2'],
         ['--runs', '0'],
         ['--bases', '0'],
       ]
@@ -334,7 +332,7 @@ describe('protocol handler', () => {
   )
 
   effect(
-    'generates deterministic Level 2 output with partial_operations rollback and falls back when kernel is null',
+    'generates deterministic model-based output with partial_operations rollback and falls back when kernel is null',
     () =>
       Effect.gen(function* () {
         expect.assertions(4)

@@ -1,4 +1,4 @@
-export const LEVEL2_EMBEDDED_KERNEL_RUNTIME = `// --- Pure Kernel v1 AST independent model (zero dependency on production code) ---
+export const MODEL_EMBEDDED_KERNEL_RUNTIME = `// --- Pure Kernel v1 AST independent model (zero dependency on production code) ---
 
 function normNum(n: number): number {
   return Object.is(n, -0) ? 0 : n;

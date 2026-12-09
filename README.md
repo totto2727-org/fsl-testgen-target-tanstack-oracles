@@ -5,9 +5,9 @@
 ## Features
 
 - **Protocol 1 compliant**: Reads one `plugin-request.v1` JSON document from `stdin` and writes one `plugin-response.v1` JSON document to `stdout`, never writing files directly.
-- **Level 1 (`EnumeratedHistories`) and Level 2 (`GeneratedHistories`)**:
-  - Level 2 compiles the normalized FSL Kernel v1 AST into an independent pure model with `fast-check` shrinkable arbitraries (`canShrinkWithoutContext`-safe), bounded BFS witness synthesis (`maxActionCalls: 512`), `partial_operations` (`rollback`) evaluation, and self-verification against baked traces.
-  - Automatically falls back to Level 1 with a warning diagnostic when `kernel` is `null` (compose dialect) or unsupported.
+- **Model-based (`GeneratedHistories`) by default, with `--traces-only` (`EnumeratedHistories`)**:
+  - By default, compiles the normalized FSL Kernel v1 AST into an independent pure model with `fast-check` shrinkable arbitraries (`canShrinkWithoutContext`-safe), bounded BFS witness synthesis (`maxActionCalls: 512`), `partial_operations` (`rollback`) evaluation, and self-verification against baked traces.
+  - Automatically falls back to baked traces (`EnumeratedHistories`) with a warning diagnostic when `kernel` is `null` (compose dialect) or unsupported, or pass `--traces-only` to emit baked traces directly without a warning.
 - **Safe regeneration**: `--library-only` emits only `<spec>.fsl-lib.ts` so handwritten `*.oracle.test.ts` files with static literal `owns: [...]` and `makeAdapter` wiring are never overwritten.
 - **Effect-based core**: Implemented with Effect 4 (`effect`, `@effect/platform-node`) and verified with `@effect/vitest`, `@totto2727/oxlint/preset/library`, `fsl-testgen plugin-check`, and self-hosted `@tanstack/oracles` + `oracle-gaps`.
 
@@ -20,18 +20,22 @@ Configure the target in `fsl-testgen.toml`:
 command = ["node", "dist/cli.mjs"]
 timeout_seconds = 30
 
-[targets.tanstack-oracles-l2-lib]
-command = ["node", "dist/cli.mjs", "--level", "2", "--library-only"]
+[targets.tanstack-oracles-lib]
+command = ["node", "dist/cli.mjs", "--library-only"]
+timeout_seconds = 30
+
+[targets.tanstack-oracles-traces]
+command = ["node", "dist/cli.mjs", "--traces-only"]
 timeout_seconds = 30
 ```
 
 CLI flags:
 
-- `--level <1|2>`: Generation level (default: `2`)
+- `--traces-only`: Emit baked traces only (`EnumeratedHistories`) without model-based generation (default: `false`)
 - `--library-only`: Emit only `<spec>.fsl-lib.ts`
-- `--runs <n>`: Default `fast-check` runs per Level 2 campaign (default: `60`)
-- `--fixed-seeds <csv>`: Comma-separated fixed seeds for Level 2 (default: `1,2`)
-- `--bases <n>`: Default bases per constructed history for Level 2 (default: `3`)
+- `--runs <n>`: Default `fast-check` runs per model-based campaign (default: `60`)
+- `--fixed-seeds <csv>`: Comma-separated fixed seeds for model-based generation (default: `1,2`)
+- `--bases <n>`: Default bases per constructed history for model-based generation (default: `3`)
 
 ## Repository layout
 
@@ -69,14 +73,14 @@ vp test run self-hosting/tanstack_oracles_plugin.oracle.test.ts
 vp test run examples/fizzbuzz/fizz_buzz.oracle.test.ts
 ```
 
-Regenerate a Level 2 oracle library in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts`:
+Regenerate a model-based oracle library in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts`:
 
 ```bash
 fslc testgen-input self-hosting/tanstack_oracles_plugin.fsl \
-  | fsl-testgen generate --target tanstack-oracles-l2-lib --out-dir self-hosting
+  | fsl-testgen generate --target tanstack-oracles-lib --out-dir self-hosting
 
 fslc testgen-input examples/fizzbuzz/fizzbuzz.fsl \
-  | fsl-testgen generate --target tanstack-oracles-l2-lib --out-dir examples/fizzbuzz
+  | fsl-testgen generate --target tanstack-oracles-lib --out-dir examples/fizzbuzz
 ```
 
 Run mutation-based oracle gap analysis:

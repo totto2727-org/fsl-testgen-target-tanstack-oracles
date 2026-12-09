@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Auto-generated FSL conformance oracle library (@tanstack/oracles, Level 2: Kernel AST Model + fast-check GeneratedHistories).
+// Auto-generated FSL conformance oracle library (@tanstack/oracles, Model-Based: Kernel AST Model + fast-check GeneratedHistories).
 // Source: json_doc.fsl (sha256:d125714b14fe0bbe8d1dc7b5001d1dfba69434c2146ce243fdb941a1e636a426)
 // Spec: JsonDocument | Dialect: kernel | fslc: 5.3.0
 //
@@ -36,13 +36,13 @@ export interface RegisterOracleConfig {
   makeAdapter?: () => Adapter;
   /** Forwarded to oracleProperty({ owns }); declare as a literal array in your *.oracle.test.ts file. */
   owns?: readonly string[];
-  /** Override the oracle property id (useful when running Level 1 and Level 2 in the same process). */
+  /** Override the oracle property id (useful when running model-based and traces-only suites in the same process). */
   id?: string;
-  /** Override Level 2 generated runs per campaign. */
+  /** Override model-based generated runs per campaign. */
   runs?: number;
-  /** Override Level 2 fixed seeds. */
+  /** Override model-based fixed seeds. */
   fixedSeeds?: readonly number[];
-  /** Override Level 2 bases per constructed history. */
+  /** Override model-based bases per constructed history. */
   bases?: number;
   /** Optional work bound forwarded to oracleProperty({ work }). */
   work?: { ratio: number };
@@ -52,7 +52,7 @@ export interface RegisterOracleConfig {
    */
   allowVoidStepOk?: boolean;
   /**
-   * When true (default), rejected steps in Level 2 must also match kind === 'requires_failed'.
+   * When true (default), rejected steps in model-based mode must also match kind === 'requires_failed'.
    */
   strictRejectionKind?: boolean;
   /** Optional Vitest test timeout in ms forwarded to oracleProperty({ timeout }). */
@@ -742,7 +742,7 @@ const STEP_ARBITRARY: fc.Arbitrary<SpecStep> = fc.oneof(
 
 const HISTORY_ARBITRARY: fc.Arbitrary<SpecHistory> = fc.oneof(
   { weight: 9, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 20, size: 'max' }) },
-  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 48, size: 'medium' }) },
+  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 60, size: 'medium' }) },
 );
 
 const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
@@ -762,7 +762,7 @@ const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
   { name: "scenario[13]: reach_ReachAtomicCommit", history: [{"action":"add_a","params":{"v":"PTrue"}},{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PTrue"}}] as SpecHistory, enters: ["action:add_a:enabled", "action:add_nested_x:enabled", "action:init_nested:enabled", "reachable:ReachAtomicCommit"] },
   { name: "scenario[14]: reach_ReachFullMixedArray", history: [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNum"}},{"action":"arr_append","params":{"v":"PStr"}}] as SpecHistory, enters: ["action:arr_append:enabled", "action:init_arr:enabled", "reachable:ReachFullMixedArray"] },
   { name: "scenario[15]: reach_ReachMovedToEscapedKey", history: [{"action":"add_a","params":{"v":"PNull"}},{"action":"move_a_to_b","params":{}}] as SpecHistory, enters: ["action:add_a:enabled", "action:move_a_to_b:enabled", "reachable:ReachMovedToEscapedKey"] },
-  { name: "walk: baked_trace", history: [{"action":"add_a","params":{"v":"PTrue"}},{"action":"init_nested","params":{}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"replace_a","params":{"v":"PNull"}},{"action":"add_a","params":{"v":"PNum"}},{"action":"remove_nested","params":{}},{"action":"add_a","params":{"v":"PStr"}},{"action":"remove_a","params":{}},{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PFalse"}},{"action":"add_nested_x","params":{"v":"PNum"}},{"action":"replace_nested_x","params":{"v":"PStr"}},{"action":"replace_nested_x","params":{"v":"PNum"}},{"action":"add_nested_x","params":{"v":"PStr"}},{"action":"add_nested_x","params":{"v":"PNum"}},{"action":"remove_nested","params":{}},{"action":"add_a","params":{"v":"PTrue"}},{"action":"remove_a","params":{}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"init_nested","params":{}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"replace_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PStr"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PNum"}},{"action":"replace_a","params":{"v":"PNum"}},{"action":"remove_nested","params":{}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PNum"}},{"action":"replace_a","params":{"v":"PNum"}},{"action":"init_nested","params":{}},{"action":"replace_a","params":{"v":"PNum"}},{"action":"add_a","params":{"v":"PStr"}},{"action":"remove_a","params":{}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"remove_nested","params":{}},{"action":"remove_a","params":{}},{"action":"add_a","params":{"v":"PNull"}},{"action":"replace_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PNum"}},{"action":"add_a","params":{"v":"PTrue"}},{"action":"replace_a","params":{"v":"PNull"}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"move_a_to_b","params":{}},{"action":"add_a","params":{"v":"PNull"}}] as SpecHistory, enters: ["action:add_a:enabled", "action:add_nested_x:enabled", "action:init_nested:enabled", "action:move_a_to_b:enabled", "action:remove_a:enabled", "action:remove_nested:enabled", "action:replace_a:enabled", "action:replace_nested_x:enabled", "reachable:ReachMovedToEscapedKey"] }
+  { name: "walk: baked_trace", history: [{"action":"add_a","params":{"v":"PTrue"}},{"action":"init_nested","params":{}},{"action":"replace_a","params":{"v":"PNum"}},{"action":"remove_a","params":{}},{"action":"add_a","params":{"v":"PNum"}},{"action":"init_arr","params":{}},{"action":"add_nested_x","params":{"v":"PNull"}},{"action":"move_a_to_b","params":{}},{"action":"replace_nested_x","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNum"}},{"action":"add_nested_x","params":{"v":"PTrue"}},{"action":"replace_nested_x","params":{"v":"PNum"}},{"action":"replace_nested_x","params":{"v":"PFalse"}},{"action":"arr_remove","params":{"idx":0}},{"action":"add_nested_x","params":{"v":"PFalse"}},{"action":"arr_append","params":{"v":"PStr"}},{"action":"remove_nested","params":{}},{"action":"arr_remove","params":{"idx":0}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"arr_append","params":{"v":"PStr"}},{"action":"replace_a","params":{"v":"PNull"}},{"action":"add_a","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":0,"v":"PStr"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"add_a","params":{"v":"PNull"}},{"action":"add_a","params":{"v":"PTrue"}},{"action":"remove_a","params":{}},{"action":"arr_replace","params":{"idx":0,"v":"PFalse"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PTrue"}},{"action":"replace_a","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":0,"v":"PTrue"}},{"action":"replace_a","params":{"v":"PFalse"}},{"action":"arr_replace","params":{"idx":0,"v":"PFalse"}},{"action":"arr_replace","params":{"idx":0,"v":"PStr"}},{"action":"add_a","params":{"v":"PFalse"}},{"action":"add_a","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":1,"v":"PNull"}},{"action":"arr_replace","params":{"idx":1,"v":"PNum"}},{"action":"arr_remove","params":{"idx":0}},{"action":"arr_replace","params":{"idx":0,"v":"PTrue"}},{"action":"arr_append","params":{"v":"PFalse"}},{"action":"arr_replace","params":{"idx":0,"v":"PFalse"}},{"action":"move_a_to_b","params":{}},{"action":"arr_replace","params":{"idx":1,"v":"PNum"}},{"action":"arr_remove","params":{"idx":1}},{"action":"add_a","params":{"v":"PStr"}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":0,"v":"PFalse"}},{"action":"add_a","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":1,"v":"PStr"}},{"action":"arr_replace","params":{"idx":1,"v":"PTrue"}},{"action":"arr_replace","params":{"idx":1,"v":"PTrue"}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"add_a","params":{"v":"PNum"}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"arr_replace","params":{"idx":0,"v":"PStr"}},{"action":"replace_a","params":{"v":"PStr"}},{"action":"add_a","params":{"v":"PStr"}}] as SpecHistory, enters: ["action:add_a:enabled", "action:add_nested_x:enabled", "action:arr_append:enabled", "action:arr_remove:enabled", "action:arr_replace:enabled", "action:init_arr:enabled", "action:init_nested:enabled", "action:move_a_to_b:enabled", "action:remove_a:enabled", "action:remove_nested:enabled", "action:replace_a:enabled", "action:replace_nested_x:enabled", "reachable:ReachMovedToEscapedKey"] }
 ];
 
 const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
@@ -771,7 +771,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -780,7 +780,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled", "action:replace_a:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PNull"}},{"action":"replace_a","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -789,7 +789,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled", "action:remove_a:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PNull"}},{"action":"remove_a","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -798,7 +798,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled", "action:move_a_to_b:enabled", "reachable:ReachMovedToEscapedKey"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PNull"}},{"action":"move_a_to_b","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -807,7 +807,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_nested:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -816,7 +816,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_nested:enabled", "action:remove_nested:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"remove_nested","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -825,7 +825,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_nested_x:enabled", "action:init_nested:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -834,7 +834,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_nested_x:enabled", "action:init_nested:enabled", "action:replace_nested_x:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PNull"}},{"action":"replace_nested_x","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -843,7 +843,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_arr:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -852,7 +852,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:enabled", "action:init_arr:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -861,7 +861,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:enabled", "action:arr_replace:enabled", "action:init_arr:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_replace","params":{"idx":0,"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -870,7 +870,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:enabled", "action:arr_remove:enabled", "action:init_arr:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_remove","params":{"idx":0}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -879,7 +879,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_nested_x:enabled", "action:atomic_batch_set:enabled", "action:init_nested:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PNull"}},{"action":"atomic_batch_set","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -888,7 +888,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled", "action:add_nested_x:enabled", "action:init_nested:enabled", "reachable:ReachAtomicCommit"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PTrue"}},{"action":"init_nested","params":{}},{"action":"add_nested_x","params":{"v":"PTrue"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -897,7 +897,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:enabled", "action:init_arr:enabled", "reachable:ReachFullMixedArray"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNum"}},{"action":"arr_append","params":{"v":"PStr"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -906,7 +906,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_a:enabled", "action:move_a_to_b:enabled", "reachable:ReachMovedToEscapedKey"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_a","params":{"v":"PNull"}},{"action":"move_a_to_b","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -915,7 +915,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:replace_a:rejected", "guard:replace_a:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"replace_a","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -924,7 +924,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:remove_a:rejected", "guard:remove_a:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"remove_a","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -933,7 +933,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:move_a_to_b:rejected", "guard:move_a_to_b:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"move_a_to_b","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -942,7 +942,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:remove_nested:rejected", "guard:remove_nested:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"remove_nested","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -951,7 +951,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:add_nested_x:rejected", "guard:add_nested_x:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"add_nested_x","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -960,7 +960,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:replace_nested_x:rejected", "guard:replace_nested_x:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"replace_nested_x","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -969,7 +969,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:rejected", "guard:arr_append:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"arr_append","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -978,7 +978,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_replace:rejected", "guard:arr_replace:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"arr_replace","params":{"idx":0,"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -987,7 +987,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_remove:rejected", "guard:arr_remove:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"arr_remove","params":{"idx":0}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -996,7 +996,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:atomic_batch_set:rejected", "guard:atomic_batch_set:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"atomic_batch_set","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1005,7 +1005,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_nested:enabled", "action:init_nested:rejected", "guard:init_nested:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"init_nested","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1014,7 +1014,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_nested:enabled", "action:replace_nested_x:rejected", "guard:replace_nested_x:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"replace_nested_x","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1023,7 +1023,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:atomic_batch_set:rejected", "action:init_nested:enabled", "guard:atomic_batch_set:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_nested","params":{}},{"action":"atomic_batch_set","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1032,7 +1032,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:init_arr:enabled", "action:init_arr:rejected", "guard:init_arr:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"init_arr","params":{}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1041,7 +1041,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_replace:rejected", "action:init_arr:enabled", "guard:arr_replace:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_replace","params":{"idx":0,"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1050,7 +1050,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_remove:rejected", "action:init_arr:enabled", "guard:arr_remove:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_remove","params":{"idx":0}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1059,7 +1059,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:arr_append:enabled", "action:arr_append:rejected", "action:init_arr:enabled", "guard:arr_append:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"init_arr","params":{}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNull"}},{"action":"arr_append","params":{"v":"PNull"}}] as SpecHistory;
-      const room = Math.max(0, 48 - prefix.length);
+      const room = Math.max(0, 60 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   }
@@ -1071,7 +1071,7 @@ const MEASURED_STATES: readonly string[] = [];
 export function registerJsonDocumentOracle(config: RegisterOracleConfig = {}): void {
   const allowVoidStepOk = config.allowVoidStepOk ?? false;
   const strictRejectionKind = config.strictRejectionKind ?? true;
-  const id = config.id ?? "fsl:json_document:level2";
+  const id = config.id ?? "fsl:json_document:model";
 
   const calibrations: readonly Calibration<SpecHistory, SpecHistory>[] = [
     {
@@ -1130,7 +1130,7 @@ export function registerJsonDocumentOracle(config: RegisterOracleConfig = {}): v
       authority:
         'FSL kernel.v1 (json_doc.fsl, digest sha256:d125714b14fe0bbe8d1dc7b5001d1dfba69434c2146ce243fdb941a1e636a426, dialect kernel, fslc 5.3.0)',
       limits:
-        'Level 2 explores finite parameter domains declared in FSL kernel.v1 (histories up to length 48, weighted 90% in 0..20 and 10% in 0..48). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,

@@ -6,7 +6,7 @@ const TWO = 2
 
 export type Phase = 'Idle' | 'Received' | 'Validated' | 'Planned' | 'Emitted' | 'Refused'
 
-export type Level = 'L1' | 'L2'
+export type Mode = 'Traces' | 'Model'
 
 export type UnwiredMode = 'Fail' | 'Skip'
 
@@ -20,12 +20,12 @@ export type PlannerResult = { ok: true } | { ok: false; kind: 'requires_failed' 
 
 export interface PlannerSnapshot {
   phase: Phase
-  requested_level: Level
+  requested_mode: Mode
   library_only: boolean
   unwired_mode: UnwiredMode
   safe_ints: boolean
   kernel_status: KernelStatus
-  effective_level: Level
+  effective_mode: Mode
   refuse_reason: RefuseReason
   fallback_reason: FallbackReason
   has_warning: boolean
@@ -45,7 +45,7 @@ const OK_RESULT: PlannerResult = { ok: true }
 
 export const initialPlannerState = (): PlannerSnapshot => ({
   cal_count: ZERO,
-  effective_level: 'L2',
+  effective_mode: 'Model',
   fallback_reason: 'NoFallback',
   file_count: ZERO,
   has_error: false,
@@ -54,19 +54,19 @@ export const initialPlannerState = (): PlannerSnapshot => ({
   library_only: false,
   phase: 'Idle',
   refuse_reason: 'NoRefusal',
-  requested_level: 'L2',
+  requested_mode: 'Model',
   safe_ints: true,
   unwired_fails: false,
   unwired_mode: 'Fail',
 })
 
-export const stepConfigure = (state: PlannerSnapshot, level: Level, libOnly: boolean): PlannerTransition => {
+export const stepConfigure = (state: PlannerSnapshot, mode: Mode, libOnly: boolean): PlannerTransition => {
   if (state.phase !== 'Idle') {
     return { result: REQUIRES_FAILED, state }
   }
   return {
     result: OK_RESULT,
-    state: { ...state, library_only: libOnly, requested_level: level },
+    state: { ...state, library_only: libOnly, requested_mode: mode },
   }
 }
 
@@ -140,17 +140,15 @@ export const stepAcceptRequest = (state: PlannerSnapshot): PlannerTransition => 
   }
 }
 
-export const stepPlanLevel1 = (state: PlannerSnapshot): PlannerTransition => {
-  if (state.phase !== 'Validated' || state.requested_level !== 'L1') {
+export const stepPlanTracesOnly = (state: PlannerSnapshot): PlannerTransition => {
+  if (state.phase !== 'Validated' || state.requested_mode !== 'Traces') {
     return { result: REQUIRES_FAILED, state }
   }
   return {
     result: OK_RESULT,
     state: {
       ...state,
-      effective_level: 'L1',
-      fallback_reason: 'NoFallback',
-      has_warning: false,
+      effective_mode: 'Traces',
       phase: 'Planned',
     },
   }
@@ -166,30 +164,18 @@ const fallbackReasonFor = (kstatus: KernelStatus): FallbackReason => {
   return 'ReplayMismatchFallback'
 }
 
-export const stepPlanLevel2 = (state: PlannerSnapshot, kstatus: KernelStatus): PlannerTransition => {
-  if (state.phase !== 'Validated' || state.requested_level !== 'L2') {
+export const stepPlanModel = (state: PlannerSnapshot, kstatus: KernelStatus): PlannerTransition => {
+  if (state.phase !== 'Validated' || state.requested_mode !== 'Model') {
     return { result: REQUIRES_FAILED, state }
   }
-  if (kstatus === 'Ready') {
-    return {
-      result: OK_RESULT,
-      state: {
-        ...state,
-        effective_level: 'L2',
-        fallback_reason: 'NoFallback',
-        has_warning: false,
-        kernel_status: kstatus,
-        phase: 'Planned',
-      },
-    }
-  }
+  const isReady = kstatus === 'Ready'
   return {
     result: OK_RESULT,
     state: {
       ...state,
-      effective_level: 'L1',
-      fallback_reason: fallbackReasonFor(kstatus),
-      has_warning: true,
+      effective_mode: isReady ? 'Model' : 'Traces',
+      fallback_reason: isReady ? 'NoFallback' : fallbackReasonFor(kstatus),
+      has_warning: !isReady,
       kernel_status: kstatus,
       phase: 'Planned',
     },
@@ -208,7 +194,7 @@ export const stepEmitResponse = (state: PlannerSnapshot, flags: EmitResponseFlag
   }
   const initCal = flags.hasState ? ONE : ZERO
   const rejCal = flags.hasRejected ? ONE : ZERO
-  const stepCal = state.effective_level === 'L2' && flags.hasState && flags.hasEnabled ? ONE : ZERO
+  const stepCal = state.effective_mode === 'Model' && flags.hasState && flags.hasEnabled ? ONE : ZERO
   return {
     result: OK_RESULT,
     state: {
@@ -230,7 +216,7 @@ export const stepFinishCycle = (state: PlannerSnapshot): PlannerTransition => {
     state: {
       ...state,
       cal_count: ZERO,
-      effective_level: state.requested_level,
+      effective_mode: state.requested_mode,
       fallback_reason: 'NoFallback',
       file_count: ZERO,
       has_error: false,
@@ -246,13 +232,13 @@ export const stepFinishCycle = (state: PlannerSnapshot): PlannerTransition => {
 }
 
 export interface EffectPluginPlanner {
-  configure: (level: Level, libOnly: boolean) => Effect.Effect<PlannerResult>
+  configure: (mode: Mode, libOnly: boolean) => Effect.Effect<PlannerResult>
   receiveRequest: (unwired: UnwiredMode, safe: boolean) => Effect.Effect<PlannerResult>
   refuseUnwiredSkip: () => Effect.Effect<PlannerResult>
   refuseUnsafeInt: () => Effect.Effect<PlannerResult>
   acceptRequest: () => Effect.Effect<PlannerResult>
-  planLevel1: () => Effect.Effect<PlannerResult>
-  planLevel2: (kstatus: KernelStatus) => Effect.Effect<PlannerResult>
+  planTracesOnly: () => Effect.Effect<PlannerResult>
+  planModel: (kstatus: KernelStatus) => Effect.Effect<PlannerResult>
   emitResponse: (hasState: boolean, hasEnabled: boolean, hasRejected: boolean) => Effect.Effect<PlannerResult>
   finishCycle: () => Effect.Effect<PlannerResult>
   snapshot: () => Effect.Effect<PlannerSnapshot>
@@ -271,12 +257,12 @@ export const makeEffectPluginPlanner = Effect.fnUntraced(function* (): Effect.fn
   const ref = yield* Ref.make(initialPlannerState())
   return {
     acceptRequest: () => applyTransition(ref, stepAcceptRequest),
-    configure: (level, libOnly) => applyTransition(ref, (state) => stepConfigure(state, level, libOnly)),
+    configure: (mode, libOnly) => applyTransition(ref, (state) => stepConfigure(state, mode, libOnly)),
     emitResponse: (hasState, hasEnabled, hasRejected) =>
       applyTransition(ref, (state) => stepEmitResponse(state, { hasEnabled, hasRejected, hasState })),
     finishCycle: () => applyTransition(ref, stepFinishCycle),
-    planLevel1: () => applyTransition(ref, stepPlanLevel1),
-    planLevel2: (kstatus) => applyTransition(ref, (state) => stepPlanLevel2(state, kstatus)),
+    planModel: (kstatus) => applyTransition(ref, (state) => stepPlanModel(state, kstatus)),
+    planTracesOnly: () => applyTransition(ref, stepPlanTracesOnly),
     receiveRequest: (unwired, safe) => applyTransition(ref, (state) => stepReceiveRequest(state, unwired, safe)),
     refuseUnsafeInt: () => applyTransition(ref, stepRefuseUnsafeInt),
     refuseUnwiredSkip: () => applyTransition(ref, stepRefuseUnwiredSkip),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Auto-generated FSL conformance oracle library (@tanstack/oracles, Level 2: Kernel AST Model + fast-check GeneratedHistories).
+// Auto-generated FSL conformance oracle library (@tanstack/oracles, Model-Based: Kernel AST Model + fast-check GeneratedHistories).
 // Source: bst.fsl (sha256:d02338133b4c05efe6bba9c530f1ea61a5a5f334c509eab0bbfb2f6d393856d7)
 // Spec: BinarySearchTree | Dialect: kernel | fslc: 5.3.0
 //
@@ -36,13 +36,13 @@ export interface RegisterOracleConfig {
   makeAdapter?: () => Adapter;
   /** Forwarded to oracleProperty({ owns }); declare as a literal array in your *.oracle.test.ts file. */
   owns?: readonly string[];
-  /** Override the oracle property id (useful when running Level 1 and Level 2 in the same process). */
+  /** Override the oracle property id (useful when running model-based and traces-only suites in the same process). */
   id?: string;
-  /** Override Level 2 generated runs per campaign. */
+  /** Override model-based generated runs per campaign. */
   runs?: number;
-  /** Override Level 2 fixed seeds. */
+  /** Override model-based fixed seeds. */
   fixedSeeds?: readonly number[];
-  /** Override Level 2 bases per constructed history. */
+  /** Override model-based bases per constructed history. */
   bases?: number;
   /** Optional work bound forwarded to oracleProperty({ work }). */
   work?: { ratio: number };
@@ -52,7 +52,7 @@ export interface RegisterOracleConfig {
    */
   allowVoidStepOk?: boolean;
   /**
-   * When true (default), rejected steps in Level 2 must also match kind === 'requires_failed'.
+   * When true (default), rejected steps in model-based mode must also match kind === 'requires_failed'.
    */
   strictRejectionKind?: boolean;
   /** Optional Vitest test timeout in ms forwarded to oracleProperty({ timeout }). */
@@ -794,7 +794,7 @@ const MEASURED_STATES: readonly string[] = [];
 export function registerBinarySearchTreeOracle(config: RegisterOracleConfig = {}): void {
   const allowVoidStepOk = config.allowVoidStepOk ?? false;
   const strictRejectionKind = config.strictRejectionKind ?? true;
-  const id = config.id ?? "fsl:binary_search_tree:level2";
+  const id = config.id ?? "fsl:binary_search_tree:model";
 
   const calibrations: readonly Calibration<SpecHistory, SpecHistory>[] = [
     {
@@ -853,7 +853,7 @@ export function registerBinarySearchTreeOracle(config: RegisterOracleConfig = {}
       authority:
         'FSL kernel.v1 (bst.fsl, digest sha256:d02338133b4c05efe6bba9c530f1ea61a5a5f334c509eab0bbfb2f6d393856d7, dialect kernel, fslc 5.3.0)',
       limits:
-        'Level 2 explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,

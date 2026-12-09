@@ -38,13 +38,10 @@ const parseFixedSeedsCsv = Effect.fnUntraced(function* (raw: string) {
   )
 })
 
-const levelFlag = Flag.ChoiceWithValue('level', [
-  ['1', ONE],
-  ['2', TWO],
-] as const).pipe(
-  Flag.withMetavar('1|2'),
-  Flag.withDescription('Generation level (1 = EnumeratedHistories, 2 = GeneratedHistories)'),
-  Flag.withDefault(TWO),
+const tracesOnlyFlag = Flag.Boolean('traces-only').pipe(
+  Flag.withoutNegation,
+  Flag.withDescription('Emit baked traces only (EnumeratedHistories) without model-based generation'),
+  Flag.withDefault(false),
 )
 
 const libraryOnlyFlag = Flag.Boolean('library-only').pipe(
@@ -55,20 +52,20 @@ const libraryOnlyFlag = Flag.Boolean('library-only').pipe(
 
 const runsFlag = Flag.Int('runs').pipe(
   Flag.withSchema(PositiveIntSchema),
-  Flag.withDescription('Default fast-check runs per Level 2 campaign'),
+  Flag.withDescription('Default fast-check runs per model-based campaign'),
   Flag.withDefault(DEFAULT_RUNS),
 )
 
 const fixedSeedsFlag = Flag.String('fixed-seeds').pipe(
   Flag.withMetavar('csv'),
   Flag.mapEffect(parseFixedSeedsCsv),
-  Flag.withDescription('Comma-separated fixed seeds for Level 2'),
+  Flag.withDescription('Comma-separated fixed seeds for model-based generation'),
   Flag.withDefault([ONE, TWO]),
 )
 
 const basesFlag = Flag.Int('bases').pipe(
   Flag.withSchema(PositiveIntSchema),
-  Flag.withDescription('Default bases per constructed history for Level 2'),
+  Flag.withDescription('Default bases per constructed history for model-based generation'),
   Flag.withDefault(DEFAULT_BASES),
 )
 
@@ -77,9 +74,9 @@ export const pluginCommand = Command.make(
   {
     bases: basesFlag,
     fixedSeeds: fixedSeedsFlag,
-    level: levelFlag,
     libraryOnly: libraryOnlyFlag,
     runs: runsFlag,
+    tracesOnly: tracesOnlyFlag,
   },
   Effect.fnUntraced(function* (cliOpts) {
     const stdio = yield* Stdio.Stdio

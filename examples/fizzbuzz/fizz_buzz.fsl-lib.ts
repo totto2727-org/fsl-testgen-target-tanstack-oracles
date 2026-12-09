@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Auto-generated FSL conformance oracle library (@tanstack/oracles, Level 2: Kernel AST Model + fast-check GeneratedHistories).
+// Auto-generated FSL conformance oracle library (@tanstack/oracles, Model-Based: Kernel AST Model + fast-check GeneratedHistories).
 // Source: fizzbuzz.fsl (sha256:d02ff594b2ab114b863137d73aeb50047526bd5a45c04f0c8e69a6af9cdc82af)
 // Spec: FizzBuzz | Dialect: kernel | fslc: 5.3.0
 //
@@ -36,13 +36,13 @@ export interface RegisterOracleConfig {
   makeAdapter?: () => Adapter;
   /** Forwarded to oracleProperty({ owns }); declare as a literal array in your *.oracle.test.ts file. */
   owns?: readonly string[];
-  /** Override the oracle property id (useful when running Level 1 and Level 2 in the same process). */
+  /** Override the oracle property id (useful when running model-based and traces-only suites in the same process). */
   id?: string;
-  /** Override Level 2 generated runs per campaign. */
+  /** Override model-based generated runs per campaign. */
   runs?: number;
-  /** Override Level 2 fixed seeds. */
+  /** Override model-based fixed seeds. */
   fixedSeeds?: readonly number[];
-  /** Override Level 2 bases per constructed history. */
+  /** Override model-based bases per constructed history. */
   bases?: number;
   /** Optional work bound forwarded to oracleProperty({ work }). */
   work?: { ratio: number };
@@ -52,7 +52,7 @@ export interface RegisterOracleConfig {
    */
   allowVoidStepOk?: boolean;
   /**
-   * When true (default), rejected steps in Level 2 must also match kind === 'requires_failed'.
+   * When true (default), rejected steps in model-based mode must also match kind === 'requires_failed'.
    */
   strictRejectionKind?: boolean;
   /** Optional Vitest test timeout in ms forwarded to oracleProperty({ timeout }). */
@@ -731,7 +731,7 @@ const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
   { name: "scenario[4]: reach_ReachFizzBuzz", history: [{"action":"eval_one","params":{"n":15}}] as SpecHistory, enters: ["action:eval_one:enabled", "reachable:ReachFizzBuzz"] },
   { name: "scenario[5]: reach_ReachFullRange15", history: [{"action":"eval_range","params":{"start":1,"end":15}}] as SpecHistory, enters: ["action:eval_range:enabled", "reachable:ReachFullRange15"] },
   { name: "scenario[6]: reach_ReachPlain", history: [{"action":"eval_one","params":{"n":14}}] as SpecHistory, enters: ["action:eval_one:enabled", "reachable:ReachPlain"] },
-  { name: "walk: baked_trace", history: [{"action":"eval_range","params":{"start":14,"end":15}},{"action":"eval_range","params":{"start":2,"end":14}},{"action":"eval_range","params":{"start":7,"end":7}},{"action":"eval_range","params":{"start":3,"end":3}},{"action":"eval_range","params":{"start":8,"end":11}},{"action":"eval_range","params":{"start":11,"end":15}},{"action":"eval_range","params":{"start":8,"end":12}},{"action":"eval_range","params":{"start":8,"end":15}},{"action":"eval_range","params":{"start":1,"end":8}},{"action":"eval_range","params":{"start":5,"end":14}},{"action":"eval_range","params":{"start":5,"end":12}},{"action":"eval_range","params":{"start":3,"end":8}},{"action":"eval_range","params":{"start":5,"end":5}},{"action":"eval_range","params":{"start":11,"end":13}},{"action":"eval_range","params":{"start":10,"end":12}},{"action":"eval_range","params":{"start":9,"end":14}},{"action":"eval_range","params":{"start":2,"end":4}},{"action":"eval_range","params":{"start":7,"end":15}},{"action":"eval_range","params":{"start":1,"end":1}},{"action":"eval_range","params":{"start":5,"end":14}},{"action":"eval_range","params":{"start":5,"end":7}},{"action":"eval_range","params":{"start":5,"end":10}},{"action":"eval_range","params":{"start":5,"end":15}},{"action":"eval_range","params":{"start":2,"end":10}},{"action":"eval_range","params":{"start":8,"end":12}},{"action":"eval_range","params":{"start":6,"end":10}},{"action":"eval_range","params":{"start":1,"end":12}},{"action":"eval_range","params":{"start":5,"end":6}},{"action":"eval_range","params":{"start":11,"end":15}},{"action":"eval_range","params":{"start":2,"end":10}},{"action":"eval_range","params":{"start":8,"end":11}},{"action":"eval_range","params":{"start":6,"end":7}},{"action":"eval_range","params":{"start":7,"end":14}},{"action":"eval_range","params":{"start":2,"end":7}},{"action":"eval_range","params":{"start":13,"end":13}},{"action":"eval_range","params":{"start":2,"end":14}},{"action":"eval_range","params":{"start":3,"end":10}},{"action":"eval_range","params":{"start":5,"end":10}},{"action":"eval_range","params":{"start":14,"end":15}},{"action":"eval_range","params":{"start":5,"end":15}},{"action":"eval_range","params":{"start":5,"end":12}},{"action":"eval_range","params":{"start":2,"end":2}},{"action":"eval_range","params":{"start":12,"end":12}},{"action":"eval_range","params":{"start":11,"end":13}},{"action":"eval_range","params":{"start":4,"end":5}},{"action":"eval_range","params":{"start":1,"end":8}},{"action":"eval_range","params":{"start":9,"end":14}},{"action":"eval_range","params":{"start":11,"end":12}},{"action":"eval_range","params":{"start":1,"end":13}},{"action":"eval_range","params":{"start":10,"end":13}},{"action":"eval_range","params":{"start":7,"end":10}},{"action":"eval_range","params":{"start":2,"end":3}},{"action":"eval_range","params":{"start":1,"end":4}},{"action":"eval_range","params":{"start":3,"end":4}},{"action":"eval_range","params":{"start":1,"end":9}},{"action":"eval_range","params":{"start":9,"end":10}},{"action":"eval_range","params":{"start":3,"end":9}},{"action":"eval_range","params":{"start":13,"end":14}},{"action":"eval_range","params":{"start":3,"end":9}},{"action":"eval_range","params":{"start":4,"end":11}}] as SpecHistory, enters: ["action:eval_range:enabled"] }
+  { name: "walk: baked_trace", history: [{"action":"eval_range","params":{"start":14,"end":15}},{"action":"eval_range","params":{"start":8,"end":13}},{"action":"eval_range","params":{"start":5,"end":7}},{"action":"eval_range","params":{"start":9,"end":15}},{"action":"eval_range","params":{"start":7,"end":10}},{"action":"eval_range","params":{"start":5,"end":14}},{"action":"eval_range","params":{"start":9,"end":11}},{"action":"eval_range","params":{"start":3,"end":15}},{"action":"eval_range","params":{"start":6,"end":7}},{"action":"eval_range","params":{"start":10,"end":14}},{"action":"eval_range","params":{"start":6,"end":11}},{"action":"eval_range","params":{"start":2,"end":8}},{"action":"eval_range","params":{"start":1,"end":5}},{"action":"eval_range","params":{"start":2,"end":12}},{"action":"eval_range","params":{"start":1,"end":11}},{"action":"eval_range","params":{"start":14,"end":14}},{"action":"eval_range","params":{"start":2,"end":2}},{"action":"eval_range","params":{"start":15,"end":15}},{"action":"eval_one","params":{"n":1}},{"action":"eval_range","params":{"start":10,"end":14}},{"action":"eval_range","params":{"start":3,"end":7}},{"action":"eval_one","params":{"n":15}},{"action":"eval_range","params":{"start":12,"end":15}},{"action":"eval_one","params":{"n":13}},{"action":"eval_range","params":{"start":9,"end":11}},{"action":"eval_one","params":{"n":3}},{"action":"eval_range","params":{"start":9,"end":10}},{"action":"eval_range","params":{"start":1,"end":6}},{"action":"eval_range","params":{"start":5,"end":14}},{"action":"eval_one","params":{"n":12}},{"action":"eval_range","params":{"start":7,"end":10}},{"action":"eval_range","params":{"start":3,"end":7}},{"action":"eval_range","params":{"start":12,"end":14}},{"action":"eval_range","params":{"start":5,"end":6}},{"action":"eval_range","params":{"start":4,"end":12}},{"action":"eval_range","params":{"start":8,"end":13}},{"action":"eval_one","params":{"n":14}},{"action":"eval_one","params":{"n":15}},{"action":"eval_range","params":{"start":9,"end":14}},{"action":"eval_range","params":{"start":13,"end":15}},{"action":"eval_range","params":{"start":6,"end":11}},{"action":"eval_range","params":{"start":6,"end":15}},{"action":"eval_range","params":{"start":11,"end":11}},{"action":"eval_range","params":{"start":12,"end":12}},{"action":"eval_range","params":{"start":4,"end":4}},{"action":"eval_range","params":{"start":5,"end":7}},{"action":"eval_range","params":{"start":2,"end":14}},{"action":"eval_range","params":{"start":10,"end":11}},{"action":"eval_range","params":{"start":10,"end":12}},{"action":"eval_range","params":{"start":11,"end":12}},{"action":"eval_one","params":{"n":5}},{"action":"eval_range","params":{"start":8,"end":15}},{"action":"eval_range","params":{"start":1,"end":2}},{"action":"eval_range","params":{"start":1,"end":3}},{"action":"eval_range","params":{"start":8,"end":8}},{"action":"eval_one","params":{"n":6}},{"action":"eval_range","params":{"start":2,"end":9}},{"action":"eval_range","params":{"start":6,"end":13}},{"action":"eval_range","params":{"start":2,"end":9}},{"action":"eval_range","params":{"start":2,"end":10}}] as SpecHistory, enters: ["action:eval_one:enabled", "action:eval_range:enabled", "reachable:ReachBuzz", "reachable:ReachFizz", "reachable:ReachFizzBuzz", "reachable:ReachPlain"] }
 ];
 
 const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
@@ -842,7 +842,7 @@ const MEASURED_STATES: readonly string[] = [];
 export function registerFizzBuzzOracle(config: RegisterOracleConfig = {}): void {
   const allowVoidStepOk = config.allowVoidStepOk ?? false;
   const strictRejectionKind = config.strictRejectionKind ?? true;
-  const id = config.id ?? "fsl:fizz_buzz:level2";
+  const id = config.id ?? "fsl:fizz_buzz:model";
 
   const calibrations: readonly Calibration<SpecHistory, SpecHistory>[] = [
     {
@@ -901,7 +901,7 @@ export function registerFizzBuzzOracle(config: RegisterOracleConfig = {}): void 
       authority:
         'FSL kernel.v1 (fizzbuzz.fsl, digest sha256:d02ff594b2ab114b863137d73aeb50047526bd5a45c04f0c8e69a6af9cdc82af, dialect kernel, fslc 5.3.0)',
       limits:
-        'Level 2 explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,

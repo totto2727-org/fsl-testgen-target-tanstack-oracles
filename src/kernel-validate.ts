@@ -448,7 +448,7 @@ const checkKernelProperties = (
     return Predicate.isNotNullish(err) ? `reachable "${prop.name}": ${err}` : undefined
   })
 
-export const validateKernelForLevel2 = (
+export const validateKernelForModel = (
   kernel: KernelDoc | null | undefined,
   input: TestgenInput,
 ): ValidationOutcome => {

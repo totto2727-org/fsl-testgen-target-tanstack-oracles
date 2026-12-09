@@ -1,4 +1,4 @@
-export const LEVEL2_DRIVER_AND_CHECK = `    driver: (history, observe) => {
+export const MODEL_DRIVER_AND_CHECK = `    driver: (history, observe) => {
       if (!config.makeAdapter) {
         throw new UnwiredAdapterError(ADAPTER_NOT_WIRED);
       }

@@ -9,8 +9,8 @@ import {
   toPascalIdent,
   toSnakeStem,
 } from './emit-common.ts'
-import { LEVEL2_DRIVER_AND_CHECK } from './emit-level2-driver.ts'
-import { LEVEL2_EMBEDDED_KERNEL_RUNTIME } from './emit-level2-runtime.ts'
+import { MODEL_DRIVER_AND_CHECK } from './emit-model-driver.ts'
+import { MODEL_EMBEDDED_KERNEL_RUNTIME } from './emit-model-runtime.ts'
 import { synthesizeConstructedPrefixes } from './kernel-bfs.ts'
 import type { CompactKernelModel, KernelEvaluator, TestgenInput, TestgenStep } from './kernel-types.ts'
 
@@ -20,7 +20,7 @@ const DEFAULT_MAX_LEN = 20
 const BFS_MAX_STATES = 500
 const BFS_MAX_DEPTH = 6
 
-const LEVEL2_MODEL_TYPES = `interface KernelTypeDecl {
+const MODEL_KERNEL_TYPES = `interface KernelTypeDecl {
   name: string;
   definition:
     | { kind: 'domain'; lo: number; hi: number }
@@ -54,7 +54,7 @@ interface KernelModelData {
   };
 }`
 
-export interface Level2CliOptions {
+export interface ModelCliOptions {
   runs: number
   fixedSeeds: number[]
   bases: number
@@ -204,7 +204,7 @@ const collectAllPossibleTags = (compactModel: CompactKernelModel, coveredStates:
   return new Set([...reachTags, ...actionTags, ...coveredStates])
 }
 
-const buildLevel2Calibrations = (
+const buildModelCalibrations = (
   plainInput: TestgenInput,
   fixedEntries: FixedEntry[],
   constructedEntries: ConstructedEntry[],
@@ -329,11 +329,11 @@ const HISTORY_ARBITRARY: fc.Arbitrary<SpecHistory> = ${historyArbExpr};`,
   }
 }
 
-export interface EmitLevel2Params {
+export interface EmitModelParams {
   plainInput: TestgenInput
   compactModel: CompactKernelModel
   evaluator: KernelEvaluator
-  cliOpts: Level2CliOptions
+  cliOpts: ModelCliOptions
 }
 
 const formatHistoryArrays = (
@@ -358,7 +358,7 @@ const formatHistoryArrays = (
   return { constructedCode, fixedCode }
 }
 
-const LEVEL2_IMPORTS = `import fc from 'fast-check';
+const MODEL_IMPORTS = `import fc from 'fast-check';
 import {
   differs,
   oracleProperty,
@@ -371,10 +371,10 @@ import {
   type Verdict,
 } from '@tanstack/oracles';`
 
-export const emitLevel2Library = (params: EmitLevel2Params): string => {
+export const emitModelLibrary = (params: EmitModelParams): string => {
   const { cliOpts, compactModel, evaluator, plainInput } = params
   const fnName = `register${toPascalIdent(plainInput.spec)}Oracle`
-  const defaultId = `fsl:${toSnakeStem(plainInput.spec)}:level2`
+  const defaultId = `fsl:${toSnakeStem(plainInput.spec)}:model`
   const escSrc = escapedSourceName(plainInput.source.name)
   const { fixedEntries, maxFixedLen, walkSteps } = buildFixedEntries(plainInput, evaluator)
   const { constructedEntries, coveredStates, maxPrefixLen } = buildConstructedEntries(plainInput, evaluator, walkSteps)
@@ -382,14 +382,14 @@ export const emitLevel2Library = (params: EmitLevel2Params): string => {
   const allPossibleTags = collectAllPossibleTags(compactModel, coveredStates)
   const requiredStates = [...coveredStates].toSorted()
   const measuredStates = [...allPossibleTags].filter((tag) => !coveredStates.has(tag)).toSorted()
-  const calibrationSnippets = buildLevel2Calibrations(plainInput, fixedEntries, constructedEntries)
+  const calibrationSnippets = buildModelCalibrations(plainInput, fixedEntries, constructedEntries)
   const { arbitraryCode, stepVariantsTs } = buildArbitraryCode(compactModel, evaluator, maxLen)
   const { constructedCode, fixedCode } = formatHistoryArrays(fixedEntries, constructedEntries, maxLen)
   const scenarioManifest = plainInput.scenarios.map((sc) => ({ kind: sc.kind ?? 'scenario', name: sc.name }))
 
-  return `${emitCommonHeader(plainInput, 'Level 2: Kernel AST Model + fast-check GeneratedHistories')}
+  return `${emitCommonHeader(plainInput, 'Model-Based: Kernel AST Model + fast-check GeneratedHistories')}
 
-${LEVEL2_IMPORTS}
+${MODEL_IMPORTS}
 
 ${COMMON_RUNTIME_HELPERS}
 
@@ -401,11 +401,11 @@ export type SpecHistory = readonly SpecStep[];
 /** Normalized FSL scenarios represented in fixed/constructed histories. */
 export const SCENARIO_MANIFEST = ${JSON.stringify(scenarioManifest)} as const;
 
-${LEVEL2_MODEL_TYPES}
+${MODEL_KERNEL_TYPES}
 
 export const KERNEL_MODEL: KernelModelData = ${JSON.stringify(compactModel)};
 
-${LEVEL2_EMBEDDED_KERNEL_RUNTIME}
+${MODEL_EMBEDDED_KERNEL_RUNTIME}
 
 ${arbitraryCode}
 
@@ -440,7 +440,7 @@ ${calibrationSnippets.join(',\n')}
       authority:
         'FSL kernel.v1 (${escSrc}, digest ${plainInput.source.digest}, dialect ${plainInput.dialect}, fslc ${plainInput.fslc_version})',
       limits:
-        'Level 2 explores finite parameter domains declared in FSL kernel.v1 (histories up to length ${maxLen}, weighted 90% in 0..20 and 10% in 0..${maxLen}). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length ${maxLen}, weighted 90% in 0..20 and 10% in 0..${maxLen}). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,
@@ -454,7 +454,7 @@ ${calibrationSnippets.join(',\n')}
     },
     model: (history) => runKernelHistory(history),
     reached: (_history, _trace, expected) => expected.reached,
-${LEVEL2_DRIVER_AND_CHECK}
+${MODEL_DRIVER_AND_CHECK}
     calibrations,
   });
 }

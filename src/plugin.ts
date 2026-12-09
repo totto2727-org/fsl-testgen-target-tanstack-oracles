@@ -1,8 +1,8 @@
 import { Array, Effect, Predicate, Result, Schema } from 'effect'
 
 import { emitUnwiredEntryFile, toSnakeStem } from './emit-common.ts'
-import { emitLevel1Library } from './emit-level1.ts'
-import { emitLevel2Library } from './emit-level2.ts'
+import { emitModelLibrary } from './emit-model.ts'
+import { emitTracesLibrary } from './emit-traces.ts'
 import type { PluginDomainError } from './errors.ts'
 import { PlannerTransitionError, PluginProtocolError } from './errors.ts'
 import { verifyKernelAgainstTraces } from './kernel-bfs.ts'
@@ -15,7 +15,7 @@ import type {
   TestgenScenario,
   TestgenWalkStep,
 } from './kernel-types.ts'
-import { validateKernelForLevel2 } from './kernel-validate.ts'
+import { validateKernelForModel } from './kernel-validate.ts'
 import type { OrderedObject } from './ordered-json.ts'
 import { getOrderedField, isOrderedObject, parseOrderedJson, toPlain } from './ordered-json.ts'
 import type { EffectPluginPlanner, KernelStatus, PlannerResult } from './planner.ts'
@@ -28,10 +28,8 @@ const DEFAULT_RUNS = 60
 const DEFAULT_BASES = 3
 const PROTOCOL_VERSION = 1
 
-export type GenerationLevel = typeof ONE | typeof TWO
-
 export interface PluginCliOptions {
-  level: GenerationLevel
+  tracesOnly: boolean
   libraryOnly: boolean
   runs: number
   fixedSeeds: number[]
@@ -57,9 +55,9 @@ export interface PluginResponse {
 export const defaultPluginCliOptions = (): PluginCliOptions => ({
   bases: DEFAULT_BASES,
   fixedSeeds: [ONE, TWO],
-  level: TWO,
   libraryOnly: false,
   runs: DEFAULT_RUNS,
+  tracesOnly: false,
 })
 
 const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown)
@@ -163,15 +161,15 @@ const decodeTestgenInput = Effect.fnUntraced(function* (
   return result
 })
 
-type Level2Resolution =
+type ModelResolution =
   | { kind: 'ready'; compactModel: CompactKernelModel; evaluator: KernelEvaluator }
   | { kind: 'fallback'; kstatus: KernelStatus; fallbackDetail: string }
 
-const resolveLevel2 = (plainInput: TestgenInput): Level2Resolution => {
+const resolveModel = (plainInput: TestgenInput): ModelResolution => {
   if (Predicate.isNullish(plainInput.kernel)) {
     return { fallbackDetail: 'kernel is null (compose dialect)', kind: 'fallback', kstatus: 'Missing' }
   }
-  const validation = validateKernelForLevel2(plainInput.kernel, plainInput)
+  const validation = validateKernelForModel(plainInput.kernel, plainInput)
   if (Result.isFailure(validation)) {
     return { fallbackDetail: validation.failure, kind: 'fallback', kstatus: 'Unsupported' }
   }
@@ -195,16 +193,16 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
 ): Effect.fn.Return<PluginResponse, PlannerTransitionError> {
   const { cliOpts, plainInput } = params
   const diagnostics: PluginDiagnostic[] = []
-  const level2Res = cliOpts.level === ONE ? undefined : resolveLevel2(plainInput)
-  const planEffect = Predicate.isNullish(level2Res)
-    ? planner.planLevel1()
-    : planner.planLevel2(level2Res.kind === 'ready' ? 'Ready' : level2Res.kstatus)
-  yield* runPlannerStep(Predicate.isNullish(level2Res) ? 'planLevel1' : 'planLevel2', planEffect)
+  const modelRes = cliOpts.tracesOnly ? undefined : resolveModel(plainInput)
+  const planEffect = Predicate.isNullish(modelRes)
+    ? planner.planTracesOnly()
+    : planner.planModel(modelRes.kind === 'ready' ? 'Ready' : modelRes.kstatus)
+  yield* runPlannerStep(Predicate.isNullish(modelRes) ? 'planTracesOnly' : 'planModel', planEffect)
 
   const planned = yield* planner.snapshot()
-  if (planned.has_warning && Predicate.isNotNullish(level2Res) && level2Res.kind === 'fallback') {
+  if (planned.has_warning && Predicate.isNotNullish(modelRes) && modelRes.kind === 'fallback') {
     diagnostics.push({
-      message: `falling back to Level 1 (EnumeratedHistories): ${level2Res.fallbackDetail}`,
+      message: `falling back to baked traces (EnumeratedHistories): ${modelRes.fallbackDetail}`,
       severity: 'warning',
     })
   }
@@ -212,14 +210,14 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
   const libFilename = `${toSnakeStem(plainInput.spec)}.fsl-lib.ts`
   const entryFilename = `${toSnakeStem(plainInput.spec)}.oracle.test.ts`
   const libContent =
-    planned.effective_level === 'L2' && Predicate.isNotNullish(level2Res) && level2Res.kind === 'ready'
-      ? emitLevel2Library({
+    planned.effective_mode === 'Model' && Predicate.isNotNullish(modelRes) && modelRes.kind === 'ready'
+      ? emitModelLibrary({
           cliOpts,
-          compactModel: level2Res.compactModel,
-          evaluator: level2Res.evaluator,
+          compactModel: modelRes.compactModel,
+          evaluator: modelRes.evaluator,
           plainInput,
         })
-      : emitLevel1Library(rawInput, plainInput)
+      : emitTracesLibrary(rawInput, plainInput)
 
   const hasState = Array.isArrayNonEmpty(plainInput.state)
   const hasEnabled =
@@ -264,7 +262,7 @@ export const handlePluginRequestJson = Effect.fnUntraced(function* (
 ): Effect.fn.Return<PluginResponse, PluginDomainError> {
   const { rawInput, unsafeIntegers, unwired } = yield* extractRequestEnvelope(rawText)
   const planner = yield* makeEffectPluginPlanner()
-  yield* runPlannerStep('configure', planner.configure(cliOpts.level === TWO ? 'L2' : 'L1', cliOpts.libraryOnly))
+  yield* runPlannerStep('configure', planner.configure(cliOpts.tracesOnly ? 'Traces' : 'Model', cliOpts.libraryOnly))
   const inputUnsafe = unsafeIntegers.filter((finding) => finding.path.startsWith('input.'))
   yield* runPlannerStep(
     'receiveRequest',

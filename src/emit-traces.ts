@@ -14,7 +14,7 @@ import { getOrderedField, isOrderedObject, stringifyOrdered } from './ordered-js
 const ZERO = 0
 const NOT_FOUND = -1
 
-const LEVEL1_DRIVER_AND_CHECK = `    driver: (history, observe) => {
+const TRACES_DRIVER_AND_CHECK = `    driver: (history, observe) => {
       if (!config.makeAdapter) {
         throw new UnwiredAdapterError(ADAPTER_NOT_WIRED);
       }
@@ -220,7 +220,7 @@ const buildScenarioHistoryLiterals = (
   }
 }
 
-const buildLevel1Calibrations = (plainInput: TestgenInput, walkIdx: number, firstForbiddenIdx: number): string[] => {
+const buildTracesCalibrations = (plainInput: TestgenInput, walkIdx: number, firstForbiddenIdx: number): string[] => {
   const snippets: string[] = []
   if (Array.isArrayNonEmpty(plainInput.state)) {
     const stateKey = plainInput.state[ZERO]
@@ -252,10 +252,10 @@ const buildLevel1Calibrations = (plainInput: TestgenInput, walkIdx: number, firs
   return snippets
 }
 
-export const emitLevel1Library = (rawInput: OrderedObject, plainInput: TestgenInput): string => {
+export const emitTracesLibrary = (rawInput: OrderedObject, plainInput: TestgenInput): string => {
   const pascal = toPascalIdent(plainInput.spec)
   const fnName = `register${pascal}Oracle`
-  const defaultId = `fsl:${toSnakeStem(plainInput.spec)}:level1`
+  const defaultId = `fsl:${toSnakeStem(plainInput.spec)}:traces`
   const escSrc = escapedSourceName(plainInput.source.name)
 
   const rawScenariosField = getOrderedField(rawInput, 'scenarios')
@@ -266,10 +266,10 @@ export const emitLevel1Library = (rawInput: OrderedObject, plainInput: TestgenIn
   const walkIdx = literals.length
   const walkLit = isOrderedObject(rawWalkField) ? buildWalkLiteral(rawWalkField) : ''
   const historyLiterals = [...literals, walkLit]
-  const calibrationSnippets = buildLevel1Calibrations(plainInput, walkIdx, firstForbiddenIdx)
+  const calibrationSnippets = buildTracesCalibrations(plainInput, walkIdx, firstForbiddenIdx)
   const measuredArr = measuredKinds.map((kind) => JSON.stringify(kind))
 
-  return `${emitCommonHeader(plainInput, 'Level 1: EnumeratedHistories')}
+  return `${emitCommonHeader(plainInput, 'Traces-Only: EnumeratedHistories')}
 
 import {
   differs,
@@ -283,23 +283,23 @@ import {
 
 ${COMMON_RUNTIME_HELPERS}
 
-export interface Level1Step {
+export interface TraceStep {
   readonly action: string;
   readonly params: Record<string, unknown>;
 }
 
-export interface Level1History {
+export interface TraceHistory {
   readonly kind: 'scenario' | 'walk';
   readonly label: string;
   readonly scenarioKind: string;
   readonly initialState: Record<string, unknown>;
-  readonly steps: readonly Level1Step[];
+  readonly steps: readonly TraceStep[];
   readonly expectedStates: readonly Record<string, unknown>[];
-  readonly forbiddenStep: Level1Step | null;
+  readonly forbiddenStep: TraceStep | null;
   readonly rejectedBy: string | null;
 }
 
-export const ENUMERATED_HISTORIES: readonly Level1History[] = [
+export const ENUMERATED_HISTORIES: readonly TraceHistory[] = [
 ${historyLiterals.join(',\n')},
 ];
 
@@ -308,7 +308,7 @@ export function ${fnName}(config: RegisterOracleConfig = {}): void {
   const strictRejectionKind = config.strictRejectionKind ?? true;
   const id = config.id ?? ${JSON.stringify(defaultId)};
 
-  const calibrations: readonly Calibration<Level1History, Level1History>[] = [
+  const calibrations: readonly Calibration<TraceHistory, TraceHistory>[] = [
 ${calibrationSnippets.join(',\n')}
   ];
 
@@ -323,7 +323,7 @@ ${calibrationSnippets.join(',\n')}
       authority:
         'FSL testgen-input.v1 (${escSrc}, digest ${plainInput.source.digest}, dialect ${plainInput.dialect}, fslc ${plainInput.fslc_version})',
       limits:
-        'Level 1 checks only the enumerated FSL scenarios and the single baked random walk; it does not explore unbaked step sequences or guard-failing inputs beyond declared forbidden scenarios.',
+        'Traces-only mode checks only the enumerated FSL scenarios and the single baked random walk; it does not explore unbaked step sequences or guard-failing inputs beyond declared forbidden scenarios.',
     },
     histories: {
       enumerated: ENUMERATED_HISTORIES,
@@ -338,7 +338,7 @@ ${calibrationSnippets.join(',\n')}
         ? ['walk']
         : [\`scenario_kind:\${history.scenarioKind}\`];
     },
-${LEVEL1_DRIVER_AND_CHECK}
+${TRACES_DRIVER_AND_CHECK}
     calibrations,
   });
 }

@@ -13,7 +13,7 @@ fsl 5
 @requirement("REQ-PLUGIN-000", "fsl-testgen Protocol 1 target plugin contract for @tanstack/oracles")
 spec TanstackOraclesPlugin {
   enum Phase { Idle, Received, Validated, Planned, Emitted, Refused }
-  enum Level { L1, L2 }
+  enum Mode { Traces, Model }
   enum UnwiredMode { Fail, Skip }
   enum KernelStatus { Ready, Missing, Unsupported, ReplayMismatch }
   enum RefuseReason { NoRefusal, UnwiredSkipRefused, UnsafeIntegerRefused }
@@ -24,12 +24,12 @@ spec TanstackOraclesPlugin {
 
   state {
     phase: Phase,
-    requested_level: Level,
+    requested_mode: Mode,
     library_only: Bool,
     unwired_mode: UnwiredMode,
     safe_ints: Bool,
     kernel_status: KernelStatus,
-    effective_level: Level,
+    effective_mode: Mode,
     refuse_reason: RefuseReason,
     fallback_reason: FallbackReason,
     has_warning: Bool,
@@ -41,12 +41,12 @@ spec TanstackOraclesPlugin {
 
   init {
     phase = Idle
-    requested_level = L2
+    requested_mode = Model
     library_only = false
     unwired_mode = Fail
     safe_ints = true
     kernel_status = Ready
-    effective_level = L2
+    effective_mode = Model
     refuse_reason = NoRefusal
     fallback_reason = NoFallback
     has_warning = false
@@ -56,13 +56,13 @@ spec TanstackOraclesPlugin {
     unwired_fails = false
   }
 
-  @requirement("REQ-CFG-001", "CLI options requested_level and library_only can be configured while idle")
-  action configure(level: Level, lib_only: Bool) {
+  @requirement("REQ-CFG-001", "CLI options requested_mode and library_only can be configured while idle")
+  action configure(mode: Mode, lib_only: Bool) {
     requires phase == Idle
-    requested_level = level
+    requested_mode = mode
     library_only = lib_only
     ensures phase == Idle
-    ensures requested_level == level
+    ensures requested_mode == mode
     ensures library_only == lib_only
   }
 
@@ -113,7 +113,7 @@ spec TanstackOraclesPlugin {
     ensures file_count == 0
   }
 
-  @requirement("REQ-PROTO-002", "accept requests with unwired=fail and safe integers for level planning")
+  @requirement("REQ-PROTO-002", "accept requests with unwired=fail and safe integers for mode planning")
   action accept_request() {
     requires phase == Received
     requires unwired_mode == Fail
@@ -122,30 +122,30 @@ spec TanstackOraclesPlugin {
     ensures phase == Validated
   }
 
-  @requirement("REQ-LVL-001", "explicit Level 1 selection stays at Level 1 without fallback warning")
-  action plan_level1() {
+  @requirement("REQ-MODE-001", "explicit traces-only selection stays in Traces mode without fallback warning")
+  action plan_traces_only() {
     requires phase == Validated
-    requires requested_level == L1
+    requires requested_mode == Traces
     phase = Planned
-    effective_level = L1
+    effective_mode = Traces
     fallback_reason = NoFallback
     has_warning = false
     ensures phase == Planned
-    ensures effective_level == L1
+    ensures effective_mode == Traces
   }
 
-  @requirement("REQ-LVL-002", "Level 2 runs when kernel is ready and falls back to Level 1 with warning otherwise")
-  action plan_level2(kstatus: KernelStatus) {
+  @requirement("REQ-MODE-002", "model-based mode runs when kernel is ready and falls back to Traces with warning otherwise")
+  action plan_model(kstatus: KernelStatus) {
     requires phase == Validated
-    requires requested_level == L2
+    requires requested_mode == Model
     phase = Planned
     kernel_status = kstatus
     if kstatus == Ready {
-      effective_level = L2
+      effective_mode = Model
       fallback_reason = NoFallback
       has_warning = false
     } else {
-      effective_level = L1
+      effective_mode = Traces
       has_warning = true
       if kstatus == Missing {
         fallback_reason = KernelNull
@@ -170,7 +170,7 @@ spec TanstackOraclesPlugin {
     } else {
       file_count = 2
     }
-    if effective_level == L1 {
+    if effective_mode == Traces {
       cal_count = (if has_state then 1 else 0) + (if has_rejected then 1 else 0)
     } else {
       cal_count = (if has_state then 1 else 0) + (if has_state and has_enabled then 1 else 0) + (if has_rejected then 1 else 0)
@@ -186,7 +186,7 @@ spec TanstackOraclesPlugin {
     unwired_mode = Fail
     safe_ints = true
     kernel_status = Ready
-    effective_level = requested_level
+    effective_mode = requested_mode
     refuse_reason = NoRefusal
     fallback_reason = NoFallback
     has_warning = false
@@ -218,15 +218,15 @@ spec TanstackOraclesPlugin {
     phase == Emitted => (not has_error and unwired_fails and refuse_reason == NoRefusal and ((library_only and file_count == 1) or (not library_only and file_count == 2)))
   }
 
-  @requirement("REQ-LVL-002", "effective Level 2 requires requested Level 2 with a ready kernel and no fallback warning")
-  invariant Level2RequiresReadyKernel {
-    (phase == Planned or phase == Emitted) and effective_level == L2 => (requested_level == L2 and kernel_status == Ready and not has_warning and fallback_reason == NoFallback)
+  @requirement("REQ-MODE-002", "effective Model mode requires requested Model mode with a ready kernel and no fallback warning")
+  invariant ModelRequiresReadyKernel {
+    (phase == Planned or phase == Emitted) and effective_mode == Model => (requested_mode == Model and kernel_status == Ready and not has_warning and fallback_reason == NoFallback)
   }
 
-  @requirement("REQ-LVL-002", "Level 2 with non-ready kernel always degrades to Level 1 with a matching fallback warning")
+  @requirement("REQ-MODE-002", "Model mode with non-ready kernel always degrades to Traces with a matching fallback warning")
   invariant FallbackAlwaysDegradesWithWarning {
-    (phase == Planned or phase == Emitted) and requested_level == L2 and kernel_status != Ready => (
-      effective_level == L1 and has_warning and (
+    (phase == Planned or phase == Emitted) and requested_mode == Model and kernel_status != Ready => (
+      effective_mode == Traces and has_warning and (
         (kernel_status == Missing and fallback_reason == KernelNull) or
         (kernel_status == Unsupported and fallback_reason == KernelUnsupported) or
         (kernel_status == ReplayMismatch and fallback_reason == ReplayMismatchFallback)
@@ -234,9 +234,9 @@ spec TanstackOraclesPlugin {
     )
   }
 
-  @requirement("REQ-LVL-001", "explicit Level 1 never emits a fallback warning or upgrades to Level 2")
-  invariant ExplicitL1HasNoFallback {
-    (phase == Planned or phase == Emitted) and requested_level == L1 => (effective_level == L1 and not has_warning and fallback_reason == NoFallback)
+  @requirement("REQ-MODE-001", "explicit Traces mode never emits a fallback warning or upgrades to Model mode")
+  invariant ExplicitTracesHasNoFallback {
+    (phase == Planned or phase == Emitted) and requested_mode == Traces => (effective_mode == Traces and not has_warning and fallback_reason == NoFallback)
   }
 
   @requirement("REQ-PROTO-002", "validated, planned, and emitted requests always satisfy unwired=fail and safe_ints")
@@ -249,9 +249,9 @@ spec TanstackOraclesPlugin {
     not (has_error and has_warning)
   }
 
-  @requirement("REQ-EMIT-001", "Level 1 emits at most 2 calibrations; non-emitted phases emit 0 files")
+  @requirement("REQ-EMIT-001", "Traces mode emits at most 2 calibrations; non-emitted phases emit 0 files")
   invariant CalibrationAndFileBounds {
-    (phase == Emitted and effective_level == L1 => cal_count <= 2) and
+    (phase == Emitted and effective_mode == Traces => cal_count <= 2) and
     (phase != Emitted => (file_count == 0 and cal_count == 0 and not unwired_fails))
   }
 
@@ -260,7 +260,7 @@ spec TanstackOraclesPlugin {
     phase == Refused => old(phase) == Received
   }
 
-  @requirement("REQ-LVL-001", "planning can only transition directly from Validated")
+  @requirement("REQ-MODE-001", "planning can only transition directly from Validated")
   trans PlanOnlyFromValidated {
     phase == Planned => old(phase) == Validated
   }
@@ -270,34 +270,34 @@ spec TanstackOraclesPlugin {
     phase == Emitted => old(phase) == Planned
   }
 
-  @requirement("REQ-EMIT-001", "Level 2 default 2-file emission with full calibrations is reachable")
-  reachable ReachL2DefaultTwoFiles {
-    phase == Emitted and effective_level == L2 and file_count == 2 and cal_count == 3
+  @requirement("REQ-EMIT-001", "model-based default 2-file emission with full calibrations is reachable")
+  reachable ReachModelDefaultTwoFiles {
+    phase == Emitted and effective_mode == Model and file_count == 2 and cal_count == 3
   }
 
-  @requirement("REQ-EMIT-001", "Level 2 library-only 1-file emission is reachable")
-  reachable ReachL2LibraryOnly {
-    phase == Emitted and effective_level == L2 and file_count == 1
+  @requirement("REQ-EMIT-001", "model-based library-only 1-file emission is reachable")
+  reachable ReachModelLibraryOnly {
+    phase == Emitted and effective_mode == Model and file_count == 1
   }
 
-  @requirement("REQ-LVL-001", "explicit Level 1 direct emission without warning is reachable")
-  reachable ReachL1Direct {
-    phase == Emitted and requested_level == L1 and effective_level == L1 and not has_warning
+  @requirement("REQ-MODE-001", "explicit traces-only direct emission without warning is reachable")
+  reachable ReachTracesDirect {
+    phase == Emitted and requested_mode == Traces and effective_mode == Traces and not has_warning
   }
 
-  @requirement("REQ-LVL-002", "compose kernel=null fallback to Level 1 with warning is reachable")
+  @requirement("REQ-MODE-002", "compose kernel=null fallback to Traces with warning is reachable")
   reachable ReachFallbackCompose {
-    phase == Emitted and fallback_reason == KernelNull and effective_level == L1 and has_warning
+    phase == Emitted and fallback_reason == KernelNull and effective_mode == Traces and has_warning
   }
 
-  @requirement("REQ-LVL-002", "unsupported kernel fallback to Level 1 with warning is reachable")
+  @requirement("REQ-MODE-002", "unsupported kernel fallback to Traces with warning is reachable")
   reachable ReachFallbackUnsupported {
-    phase == Emitted and fallback_reason == KernelUnsupported and effective_level == L1 and has_warning
+    phase == Emitted and fallback_reason == KernelUnsupported and effective_mode == Traces and has_warning
   }
 
-  @requirement("REQ-LVL-002", "kernel replay mismatch fallback to Level 1 with warning is reachable")
+  @requirement("REQ-MODE-002", "kernel replay mismatch fallback to Traces with warning is reachable")
   reachable ReachFallbackReplayMismatch {
-    phase == Emitted and fallback_reason == ReplayMismatchFallback and effective_level == L1 and has_warning
+    phase == Emitted and fallback_reason == ReplayMismatchFallback and effective_mode == Traces and has_warning
   }
 
   @requirement("REQ-UNWIRED-002", "unwired=skip refusal with zero files is reachable")
@@ -310,8 +310,8 @@ spec TanstackOraclesPlugin {
     phase == Refused and refuse_reason == UnsafeIntegerRefused and file_count == 0
   }
 
-  @requirement("REQ-EMIT-001", "governance-style Level 2 emission without enabled steps (cal_count == 2) is reachable")
-  reachable ReachL2NoEnabledCalibrations {
-    phase == Emitted and effective_level == L2 and cal_count == 2
+  @requirement("REQ-EMIT-001", "governance-style model-based emission without enabled steps (cal_count == 2) is reachable")
+  reachable ReachModelNoEnabledCalibrations {
+    phase == Emitted and effective_mode == Model and cal_count == 2
   }
 }

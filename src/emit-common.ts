@@ -126,10 +126,10 @@ export const paramFcArb = (
   return 'fc.anything()'
 }
 
-export const emitCommonHeader = (input: TestgenInput, levelLabel: string): string => {
+export const emitCommonHeader = (input: TestgenInput, modeLabel: string): string => {
   const escSrc = escapedSourceName(input.source.name)
   return `// SPDX-License-Identifier: Apache-2.0
-// Auto-generated FSL conformance oracle library (@tanstack/oracles, ${levelLabel}).
+// Auto-generated FSL conformance oracle library (@tanstack/oracles, ${modeLabel}).
 // Source: ${escSrc} (${input.source.digest})
 // Spec: ${input.spec} | Dialect: ${input.dialect} | fslc: ${input.fslc_version}
 //
@@ -154,13 +154,13 @@ export interface RegisterOracleConfig {
   makeAdapter?: () => Adapter;
   /** Forwarded to oracleProperty({ owns }); declare as a literal array in your *.oracle.test.ts file. */
   owns?: readonly string[];
-  /** Override the oracle property id (useful when running Level 1 and Level 2 in the same process). */
+  /** Override the oracle property id (useful when running model-based and traces-only suites in the same process). */
   id?: string;
-  /** Override Level 2 generated runs per campaign. */
+  /** Override model-based generated runs per campaign. */
   runs?: number;
-  /** Override Level 2 fixed seeds. */
+  /** Override model-based fixed seeds. */
   fixedSeeds?: readonly number[];
-  /** Override Level 2 bases per constructed history. */
+  /** Override model-based bases per constructed history. */
   bases?: number;
   /** Optional work bound forwarded to oracleProperty({ work }). */
   work?: { ratio: number };
@@ -170,7 +170,7 @@ export interface RegisterOracleConfig {
    */
   allowVoidStepOk?: boolean;
   /**
-   * When true (default), rejected steps in Level 2 must also match kind === 'requires_failed'.
+   * When true (default), rejected steps in model-based mode must also match kind === 'requires_failed'.
    */
   strictRejectionKind?: boolean;
   /** Optional Vitest test timeout in ms forwarded to oracleProperty({ timeout }). */

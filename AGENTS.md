@@ -10,7 +10,7 @@ src/errors.ts         Schema.TaggedError domain error definitions
 src/planner.ts        Formal state machine implementing self-hosting/tanstack_oracles_plugin.fsl
 src/ordered-json.ts   Order-preserving JSON parser/serializer with safe-integer checks
 src/kernel-*.ts       Kernel v1 AST validation, compaction, evaluation, and BFS synthesis
-src/emit-*.ts         Level 1 and Level 2 @tanstack/oracles TypeScript code generators
+src/emit-*.ts         Model-based and traces-only @tanstack/oracles TypeScript code generators
 src/plugin.test.ts    @effect/vitest unit tests for the plugin core
 self-hosting/         Plugin self-hosting verification (FSL spec, adapter, generated *.fsl-lib.ts, *.oracle.test.ts)
 examples/<sample>/    Self-contained examples (FSL spec when local, implementation, adapter, *.fsl-lib.ts, *.oracle.test.ts)
