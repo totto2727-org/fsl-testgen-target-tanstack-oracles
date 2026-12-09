@@ -6,7 +6,7 @@ import {
 import type {
   Adapter,
   StepResult,
-} from './generated/level2/fizz_buzz.fsl-lib.ts';
+} from './fizz_buzz.fsl-lib.ts';
 
 type Label = 'Unset' | 'Plain' | 'Fizz' | 'Buzz' | 'FizzBuzz';
 

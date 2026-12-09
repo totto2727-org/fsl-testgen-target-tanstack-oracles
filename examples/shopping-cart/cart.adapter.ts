@@ -1,5 +1,5 @@
 import { ShoppingCart, type ItemId, type UserId } from './cart.ts';
-import type { Adapter, StepResult } from './generated/level2/shopping_cart.fsl-lib.ts';
+import type { Adapter, StepResult } from './shopping_cart.fsl-lib.ts';
 
 export function createCartAdapter(): Adapter {
   let sut = new ShoppingCart();

@@ -1,6 +1,6 @@
 import { Effect } from 'effect'
 
-import type { Adapter, StepResult } from './generated/level2/tanstack_oracles_plugin.fsl-lib.ts'
+import type { Adapter, StepResult } from './tanstack_oracles_plugin.fsl-lib.ts'
 import {
   makeEffectPluginPlanner,
   type EffectPluginPlanner,

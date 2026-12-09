@@ -2,7 +2,7 @@ import { BinarySearchTree } from './bst.ts';
 import type {
   Adapter,
   StepResult,
-} from './generated/level2/binary_search_tree.fsl-lib.ts';
+} from './binary_search_tree.fsl-lib.ts';
 
 const KEYS = [0, 1, 2, 3, 4, 5] as const;
 

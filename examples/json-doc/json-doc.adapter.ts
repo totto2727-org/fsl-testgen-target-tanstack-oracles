@@ -12,7 +12,7 @@ import {
 import type {
   Adapter,
   StepResult,
-} from './generated/level2/json_document.fsl-lib.ts';
+} from './json_document.fsl-lib.ts';
 
 type PrimVal = 'PNull' | 'PFalse' | 'PTrue' | 'PNum' | 'PStr';
 type SlotVal = 'Missing' | 'VNull' | 'VFalse' | 'VTrue' | 'VNum' | 'VStr' | '__CORRUPTED__';

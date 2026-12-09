@@ -2,7 +2,7 @@ import { generateIgnorePatterns } from '@totto2727/gitignore-patterns'
 import libraryPreset from '@totto2727/oxlint/preset/library'
 import { defineConfig } from 'vite-plus'
 
-const ignorePatterns = [...(await generateIgnorePatterns(import.meta.dirname)), 'examples/**']
+const ignorePatterns = [...(await generateIgnorePatterns(import.meta.dirname)), 'examples/**', 'self-hosting/**']
 
 export default defineConfig({
   fmt: {
@@ -60,5 +60,5 @@ export default defineConfig({
       },
     },
   },
-  test: { include: ['src/**/*.test.ts', 'examples/level2/**/*.oracle.test.ts'] },
+  test: { include: ['src/**/*.test.ts', 'self-hosting/**/*.oracle.test.ts', 'examples/**/*.oracle.test.ts'] },
 })

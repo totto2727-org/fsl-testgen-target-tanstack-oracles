@@ -1,5 +1,5 @@
 import { OrderService, type OrderId } from './order.ts';
-import type { Adapter, StepResult } from './generated/level2/forbidden_guarded_cancel.fsl-lib.ts';
+import type { Adapter, StepResult } from './forbidden_guarded_cancel.fsl-lib.ts';
 
 export function createOrderAdapter(): Adapter {
   let sut = new OrderService();
