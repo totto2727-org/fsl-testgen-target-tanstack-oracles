@@ -14,8 +14,6 @@ import { MODEL_EMBEDDED_KERNEL_RUNTIME } from './emit-model-runtime.ts'
 import { synthesizeConstructedPrefixes } from './kernel-bfs.ts'
 import type { CompactKernelModel, KernelEvaluator, TestgenInput, TestgenStep } from './kernel-types.ts'
 
-const ZERO = 0
-const ONE = 1
 const DEFAULT_MAX_LEN = 20
 const BFS_MAX_STATES = 500
 const BFS_MAX_DEPTH = 6
@@ -79,7 +77,7 @@ interface ConstructedEntry {
 const buildFixedEntries = (
   plainInput: TestgenInput,
   evaluator: KernelEvaluator,
-): { fixedEntries: FixedEntry[]; walkSteps: TestgenStep[]; maxFixedLen: number } => {
+): { fixedEntries: FixedEntry[]; walkSteps: TestgenStep[] } => {
   const scenarioEntries: FixedEntry[] = plainInput.scenarios.map((sc, idx) => {
     const steps: TestgenStep[] =
       sc.kind === 'forbidden' && Predicate.isNotNullish(sc.forbidden_step)
@@ -104,8 +102,7 @@ const buildFixedEntries = (
     steps: walkSteps,
   }
   const fixedEntries = [...scenarioEntries, walkEntry]
-  const maxFixedLen = Array.reduce(fixedEntries, ZERO, (acc, entry) => Math.max(acc, entry.steps.length))
-  return { fixedEntries, maxFixedLen, walkSteps }
+  return { fixedEntries, walkSteps }
 }
 
 const collectWalkReachables = (
@@ -116,15 +113,16 @@ const collectWalkReachables = (
   if (Array.isArrayEmpty(walkSteps)) {
     return
   }
-  Array.reduce(walkSteps, evaluator.initState(), (cur, st, idx) => {
-    const res = evaluator.step(cur, st.action, st.params)
+  Array.reduce(walkSteps, { prefix: [] as TestgenStep[], state: evaluator.initState() }, (acc, st) => {
+    const res = evaluator.step(acc.state, st.action, st.params)
+    const nextPrefix = [...acc.prefix, st]
     res.reachables.forEach((reach) => {
       const tag = `reachable:${reach}`
       if (!bfsWitnesses.has(tag)) {
-        bfsWitnesses.set(tag, walkSteps.slice(ZERO, idx + ONE))
+        bfsWitnesses.set(tag, nextPrefix)
       }
     })
-    return res.state
+    return { prefix: nextPrefix, state: res.state }
   })
 }
 
@@ -132,7 +130,7 @@ const buildConstructedEntries = (
   plainInput: TestgenInput,
   evaluator: KernelEvaluator,
   walkSteps: TestgenStep[],
-): { constructedEntries: ConstructedEntry[]; coveredStates: Set<string>; maxPrefixLen: number } => {
+): { constructedEntries: ConstructedEntry[]; coveredStates: Set<string> } => {
   const coveredStates = new Set<string>()
   const scenarioConstructed: ConstructedEntry[] = plainInput.scenarios.flatMap((sc, idx) => {
     const prefix: TestgenStep[] =
@@ -187,18 +185,17 @@ const buildConstructedEntries = (
   })
 
   const constructedEntries = [...scenarioConstructed, ...synthEntries]
-  const maxPrefixLen = Array.reduce(constructedEntries, ZERO, (acc, entry) => Math.max(acc, entry.prefix.length))
-  return { constructedEntries, coveredStates, maxPrefixLen }
+  return { constructedEntries, coveredStates }
 }
 
 const collectAllPossibleTags = (compactModel: CompactKernelModel, coveredStates: Set<string>): Set<string> => {
   const reachTags = compactModel.properties.reachables.map((prop) => `reachable:${prop.name}`)
   const actionTags = compactModel.actions.flatMap((action) => {
-    const reqCount = action.guards.filter((guard) => guard.kind === 'requires').length
-    const guardTags = globalThis.Array.from({ length: reqCount }, (_unused, gi) => `guard:${action.name}:${gi}:failed`)
+    const reqGuards = action.guards.filter((guard) => guard.kind === 'requires')
+    const guardTags = reqGuards.map((_guard, gi) => `guard:${action.name}:${gi}:failed`)
     return [
       `action:${action.name}:enabled`,
-      ...(reqCount > ZERO ? [`action:${action.name}:rejected`, ...guardTags] : []),
+      ...(Array.isArrayNonEmpty(guardTags) ? [`action:${action.name}:rejected`, ...guardTags] : []),
     ]
   })
   return new Set([...reachTags, ...actionTags, ...coveredStates])
@@ -211,7 +208,7 @@ const buildModelCalibrations = (
 ): string[] => {
   const snippets: string[] = []
   if (Array.isArrayNonEmpty(plainInput.state)) {
-    const stateKey = plainInput.state[ZERO]
+    const [stateKey] = plainInput.state
     snippets.push(`    {
       name: 'detects corrupted initial state',
       law: 'initial state conformance',
@@ -235,7 +232,7 @@ const buildModelCalibrations = (
     const selector = Predicate.isNotNullish(enabledFixed)
       ? `{ fixed: ${JSON.stringify(enabledFixed.name)} }`
       : `{ constructed: ${JSON.stringify(enabledConstructed?.name ?? '')} }`
-    const stateKey = plainInput.state[ZERO]
+    const [stateKey] = plainInput.state
     snippets.push(`    {
       name: 'detects corrupted post-step state',
       law: 'state transition conformance',
@@ -311,8 +308,11 @@ const buildArbitraryCode = (
       .join(', ')
     return `  fc.record({ action: fc.constant(${JSON.stringify(act.name)} as const), params: fc.record({ ${paramFields} }) })`
   })
+  const [singleActionArb, ...restActionArbs] = actionArbs
   const stepArbExpr =
-    actionArbs.length === ONE ? (actionArbs[ZERO] ?? '').trim() : `fc.oneof(\n${actionArbs.join(',\n')},\n)`
+    Predicate.isNotNullish(singleActionArb) && Array.isArrayEmpty(restActionArbs)
+      ? singleActionArb.trim()
+      : `fc.oneof(\n${actionArbs.join(',\n')},\n)`
   const historyArbExpr =
     maxLen > DEFAULT_MAX_LEN
       ? `fc.oneof(
@@ -376,9 +376,13 @@ export const emitModelLibrary = (params: EmitModelParams): string => {
   const fnName = `register${toPascalIdent(plainInput.spec)}Oracle`
   const defaultId = `fsl:${toSnakeStem(plainInput.spec)}:model`
   const escSrc = escapedSourceName(plainInput.source.name)
-  const { fixedEntries, maxFixedLen, walkSteps } = buildFixedEntries(plainInput, evaluator)
-  const { constructedEntries, coveredStates, maxPrefixLen } = buildConstructedEntries(plainInput, evaluator, walkSteps)
-  const maxLen = Math.max(DEFAULT_MAX_LEN, maxFixedLen, maxPrefixLen)
+  const { fixedEntries, walkSteps } = buildFixedEntries(plainInput, evaluator)
+  const { constructedEntries, coveredStates } = buildConstructedEntries(plainInput, evaluator, walkSteps)
+  const maxLen = Math.max(
+    DEFAULT_MAX_LEN,
+    ...fixedEntries.map((entry) => entry.steps.length),
+    ...constructedEntries.map((entry) => entry.prefix.length),
+  )
   const allPossibleTags = collectAllPossibleTags(compactModel, coveredStates)
   const requiredStates = [...coveredStates].toSorted()
   const measuredStates = [...allPossibleTags].filter((tag) => !coveredStates.has(tag)).toSorted()

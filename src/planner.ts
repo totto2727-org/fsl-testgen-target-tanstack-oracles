@@ -1,8 +1,9 @@
 import { Effect, Ref } from 'effect'
 
-const ZERO = 0
-const ONE = 1
-const TWO = 2
+const NO_FILES = 0
+const LIBRARY_ONLY_FILE_COUNT = 1
+const FULL_SUITE_FILE_COUNT = 2
+const NO_CALIBRATIONS = 0
 
 export type Phase = 'Idle' | 'Received' | 'Validated' | 'Planned' | 'Emitted' | 'Refused'
 
@@ -44,10 +45,10 @@ const REQUIRES_FAILED: PlannerResult = { kind: 'requires_failed', ok: false }
 const OK_RESULT: PlannerResult = { ok: true }
 
 export const initialPlannerState = (): PlannerSnapshot => ({
-  cal_count: ZERO,
+  cal_count: NO_CALIBRATIONS,
   effective_mode: 'Model',
   fallback_reason: 'NoFallback',
-  file_count: ZERO,
+  file_count: NO_FILES,
   has_error: false,
   has_warning: false,
   kernel_status: 'Ready',
@@ -78,9 +79,9 @@ export const stepReceiveRequest = (state: PlannerSnapshot, unwired: UnwiredMode,
     result: OK_RESULT,
     state: {
       ...state,
-      cal_count: ZERO,
+      cal_count: NO_CALIBRATIONS,
       fallback_reason: 'NoFallback',
-      file_count: ZERO,
+      file_count: NO_FILES,
       has_error: false,
       has_warning: false,
       phase: 'Received',
@@ -100,8 +101,8 @@ export const stepRefuseUnwiredSkip = (state: PlannerSnapshot): PlannerTransition
     result: OK_RESULT,
     state: {
       ...state,
-      cal_count: ZERO,
-      file_count: ZERO,
+      cal_count: NO_CALIBRATIONS,
+      file_count: NO_FILES,
       has_error: true,
       has_warning: false,
       phase: 'Refused',
@@ -119,8 +120,8 @@ export const stepRefuseUnsafeInt = (state: PlannerSnapshot): PlannerTransition =
     result: OK_RESULT,
     state: {
       ...state,
-      cal_count: ZERO,
-      file_count: ZERO,
+      cal_count: NO_CALIBRATIONS,
+      file_count: NO_FILES,
       has_error: true,
       has_warning: false,
       phase: 'Refused',
@@ -192,15 +193,17 @@ export const stepEmitResponse = (state: PlannerSnapshot, flags: EmitResponseFlag
   if (state.phase !== 'Planned') {
     return { result: REQUIRES_FAILED, state }
   }
-  const initCal = flags.hasState ? ONE : ZERO
-  const rejCal = flags.hasRejected ? ONE : ZERO
-  const stepCal = state.effective_mode === 'Model' && flags.hasState && flags.hasEnabled ? ONE : ZERO
+  const calCount = [
+    flags.hasState,
+    state.effective_mode === 'Model' && flags.hasState && flags.hasEnabled,
+    flags.hasRejected,
+  ].filter(Boolean).length
   return {
     result: OK_RESULT,
     state: {
       ...state,
-      cal_count: initCal + stepCal + rejCal,
-      file_count: state.library_only ? ONE : TWO,
+      cal_count: calCount,
+      file_count: state.library_only ? LIBRARY_ONLY_FILE_COUNT : FULL_SUITE_FILE_COUNT,
       phase: 'Emitted',
       unwired_fails: true,
     },
@@ -215,10 +218,10 @@ export const stepFinishCycle = (state: PlannerSnapshot): PlannerTransition => {
     result: OK_RESULT,
     state: {
       ...state,
-      cal_count: ZERO,
+      cal_count: NO_CALIBRATIONS,
       effective_mode: state.requested_mode,
       fallback_reason: 'NoFallback',
-      file_count: ZERO,
+      file_count: NO_FILES,
       has_error: false,
       has_warning: false,
       kernel_status: 'Ready',

@@ -21,11 +21,11 @@ import { getOrderedField, isOrderedObject, parseOrderedJson, toPlain } from './o
 import type { EffectPluginPlanner, KernelStatus, PlannerResult } from './planner.ts'
 import { makeEffectPluginPlanner } from './planner.ts'
 
-const ZERO = 0
-const ONE = 1
-const TWO = 2
 const DEFAULT_RUNS = 60
 const DEFAULT_BASES = 3
+// oxlint-disable-next-line no-magic-numbers -- Default fixed-seed campaign pair (seeds 1 and 2).
+const DEFAULT_FIXED_SEEDS = [1, 2]
+const FULL_SUITE_FILE_COUNT = 2
 const PROTOCOL_VERSION = 1
 
 export interface PluginCliOptions {
@@ -54,7 +54,7 @@ export interface PluginResponse {
 
 export const defaultPluginCliOptions = (): PluginCliOptions => ({
   bases: DEFAULT_BASES,
-  fixedSeeds: [ONE, TWO],
+  fixedSeeds: [...DEFAULT_FIXED_SEEDS],
   libraryOnly: false,
   runs: DEFAULT_RUNS,
   tracesOnly: false,
@@ -229,7 +229,7 @@ const emitPlannedFiles = Effect.fnUntraced(function* (
   const emitted = yield* planner.snapshot()
 
   const files: PluginFileOutput[] = [{ content: libContent, path: libFilename }]
-  if (emitted.file_count === TWO) {
+  if (emitted.file_count === FULL_SUITE_FILE_COUNT) {
     files.push({ content: emitUnwiredEntryFile(plainInput.spec, libFilename), path: entryFilename })
   }
   return { diagnostics, files, protocol: PROTOCOL_VERSION }
@@ -286,7 +286,7 @@ export const handlePluginRequestJson = Effect.fnUntraced(function* (
 
   if (Array.isArrayNonEmpty(inputUnsafe)) {
     yield* runPlannerStep('refuseUnsafeInt', planner.refuseUnsafeInt())
-    const first = inputUnsafe[ZERO]
+    const [first] = inputUnsafe
     return {
       diagnostics: [
         {

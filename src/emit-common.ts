@@ -2,8 +2,6 @@ import { Array, Predicate, String } from 'effect'
 
 import type { FiniteDomain, KernelTypeDecl, KernelTypeNode, TestgenInput } from './kernel-types.ts'
 
-const ZERO = 0
-const ONE = 1
 const HEX_RADIX = 16
 const HEX_PAD = 2
 const CTRL_LIMIT = 32
@@ -13,7 +11,8 @@ const SPECIAL_ESCAPE_CHARS = new Set(['\\', "'", '"', '*', '/', '?', '>'])
 export const escapedSourceName = (name: string): string =>
   Array.fromIterable(name)
     .map((ch) => {
-      const code = ch.codePointAt(ZERO) ?? ZERO
+      // oxlint-disable-next-line no-magic-numbers -- Read Unicode code point of a single-character string at index 0.
+      const code = ch.codePointAt(0) ?? 0
       if (code < CTRL_LIMIT || code === DEL_CODE || SPECIAL_ESCAPE_CHARS.has(ch)) {
         return `\\x${code.toString(HEX_RADIX).padStart(HEX_PAD, '0')}`
       }
@@ -26,7 +25,7 @@ export const toPascalIdent = (name: string): string => {
     .replaceAll(/(?<left>[a-z0-9])(?<right>[A-Z])/gu, '$<left>_$<right>')
     .split(/[^A-Za-z0-9]+/u)
     .filter((part) => !String.isEmpty(part))
-  const joined = parts.map((part) => (part[ZERO] ?? '').toUpperCase() + part.slice(ONE)).join('')
+  const joined = parts.map((part) => String.capitalize(part)).join('')
   if (String.isEmpty(joined)) {
     return 'Spec'
   }
@@ -85,12 +84,14 @@ const namedParamFcArb = (
   }
   const def = decl.definition
   if (def.kind === 'domain') {
-    return `fc.integer({ min: ${def.lo ?? ZERO}, max: ${def.hi ?? ZERO} })`
+    // oxlint-disable-next-line no-magic-numbers -- Degenerate domain bounds default to 0..0.
+    return `fc.integer({ min: ${def.lo ?? 0}, max: ${def.hi ?? 0} })`
   }
   if (def.kind === 'enum') {
     const members = def.members ?? []
-    if (members.length === ONE) {
-      return `fc.constant(${JSON.stringify(members[ZERO])} as const)`
+    const [singleMember, ...restMembers] = members
+    if (Predicate.isNotNullish(singleMember) && Array.isArrayEmpty(restMembers)) {
+      return `fc.constant(${JSON.stringify(singleMember)} as const)`
     }
     return `fc.constantFrom(${members.map((member) => `${JSON.stringify(member)} as const`).join(', ')})`
   }
@@ -112,7 +113,8 @@ export const paramFcArb = (
     return 'fc.boolean()'
   }
   if (typeNode.kind === 'domain') {
-    return `fc.integer({ min: ${typeNode.lo ?? ZERO}, max: ${typeNode.hi ?? ZERO} })`
+    // oxlint-disable-next-line no-magic-numbers -- Degenerate domain bounds default to 0..0.
+    return `fc.integer({ min: ${typeNode.lo ?? 0}, max: ${typeNode.hi ?? 0} })`
   }
   if (typeNode.kind === 'int') {
     return `fc.integer({ min: ${finiteDomain.lo}, max: ${finiteDomain.hi} })`

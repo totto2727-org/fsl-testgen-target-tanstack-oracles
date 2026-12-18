@@ -8,13 +8,12 @@ src/command.ts        effect/cli command, flags, and Protocol 1 stderr-safe pres
 src/plugin.ts         Protocol 1 request handler and generation pipeline
 src/errors.ts         Schema.TaggedError domain error definitions
 src/planner.ts        Formal state machine implementing self-hosting/tanstack_oracles_plugin.fsl
-src/ordered-json.ts   Order-preserving JSON parser/serializer with safe-integer checks
+src/ordered-json.ts   Custom order-preserving JSON parser/serializer (preserves Protocol 1 object key order including integer keys and detects unsafe integer lexemes before JS rounding)
 src/kernel-*.ts       Kernel v1 AST validation, compaction, evaluation, and BFS synthesis
 src/emit-*.ts         Model-based and traces-only @tanstack/oracles TypeScript code generators
 src/plugin.test.ts    @effect/vitest unit tests for the plugin core
 self-hosting/         Plugin self-hosting verification (FSL spec, adapter, generated *.fsl-lib.ts, *.oracle.test.ts)
 examples/<sample>/    Self-contained examples (FSL spec when local, implementation, adapter, *.fsl-lib.ts, *.oracle.test.ts)
-scripts/regenerate.sh Regenerate local *.fsl-lib.ts files via fslc testgen-input and fsl-testgen
 fsl-testgen.toml      Local fsl-testgen target configuration pointing at dist/cli.mjs
 vite.config.ts        Vite+ formatter, linter (@totto2727/oxlint library preset), tests, and pack config
 ```
@@ -28,7 +27,6 @@ vite.config.ts        Vite+ formatter, linter (@totto2727/oxlint library preset)
 - `vp run build`: Build executable `dist/cli.mjs` via `vp pack`.
 - `vp run ci`: Run `check`, `test`, and `build`.
 - `vp run plugin-check`: Build and run `fsl-testgen plugin-check node dist/cli.mjs` (requires `fsl-testgen` on `PATH`).
-- `vp run regenerate`: Build and regenerate all local `*.fsl-lib.ts` files via `scripts/regenerate.sh` (requires `fslc` and `fsl-testgen` on `PATH`).
 - `vp exec oracle-gaps --package . --source <file>`: Run mutation-based oracle gap analysis.
 
 ## Conventions

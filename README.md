@@ -12,34 +12,15 @@
 - **Strict unwired contract**: Refuses `fsl-testgen --allow-unwired` (`options.unwired == "skip"`) with an `error` diagnostic (exit code `4`) because `@tanstack/oracles` registers `oracleProperty` tests unconditionally (`oracle/no-disabled`) and does not support runtime skipping.
 - **Effect-based core**: Implemented with Effect 4 (`effect`, `@effect/platform-node`) and verified with `@effect/vitest`, `@totto2727/oxlint/preset/library`, `fsl-testgen plugin-check`, and self-hosted `@tanstack/oracles` + `oracle-gaps`.
 
-## Prerequisites & installation
+## Installation
 
-1. **Install FSL (`fslc`)** from [gitlab.com/fsl-lang/fsl](https://gitlab.com/fsl-lang/fsl):
+Assumes [`fslc`](https://gitlab.com/fsl-lang/fsl) and [`fsl-testgen`](https://github.com/ymm-oss/fsl-testgen) are available on `PATH` (requires Node.js >= 24).
 
-   ```bash
-   curl -fsSL https://gitlab.com/fsl-lang/fsl/-/raw/main/install.sh | bash
-   ```
+Install this target plugin and its test runtime dependencies:
 
-   Or build from source with Cargo:
-
-   ```bash
-   git clone https://gitlab.com/fsl-lang/fsl.git && cd fsl
-   cargo build --release --manifest-path rust/Cargo.toml -p fslc-rust --bin fslc
-   ```
-
-2. **Install `fsl-testgen`** from [github.com/ymm-oss/fsl-testgen](https://github.com/ymm-oss/fsl-testgen):
-
-   ```bash
-   git clone https://github.com/ymm-oss/fsl-testgen.git && cd fsl-testgen
-   cargo build --release
-   # Place target/release/fsl-testgen on your PATH
-   ```
-
-3. **Install this target plugin and test runtime** (requires Node.js >= 24):
-
-   ```bash
-   pnpm add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-check vitest
-   ```
+```bash
+pnpm add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-check vitest
+```
 
 ## CLI usage
 
@@ -82,13 +63,11 @@
 
 ## Repository layout
 
-Plugin source, self-hosting verification, scripts, and standalone examples are separated by responsibility:
+Plugin source, self-hosting verification, and standalone examples are separated by responsibility:
 
 ```text
 src/                              Plugin implementation & Effect unit tests (src/plugin.test.ts)
   planner.ts                      Formal state machine verified by self-hosting/
-scripts/
-  regenerate.sh                   Regenerate local *.fsl-lib.ts files via fslc + fsl-testgen
 self-hosting/                     Self-hosting oracle suite verifying src/planner.ts
   tanstack_oracles_plugin.fsl     FSL 5 specification for the plugin planner
   planner.adapter.ts              Adapter bridging src/planner.ts to the oracle
@@ -124,13 +103,7 @@ Verify Protocol 1 compliance against `fsl-testgen` (requires `fsl-testgen` on `P
 vp run plugin-check
 ```
 
-Regenerate all local model-based oracle libraries in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts` (requires `fslc` and `fsl-testgen` on `PATH`, or set `FSLC` / `FSL_TESTGEN`):
-
-```bash
-vp run regenerate
-```
-
-Or regenerate a single spec manually:
+Regenerate a model-based oracle library in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts` (requires `fslc` and `fsl-testgen` on `PATH`):
 
 ```bash
 fslc testgen-input self-hosting/tanstack_oracles_plugin.fsl \

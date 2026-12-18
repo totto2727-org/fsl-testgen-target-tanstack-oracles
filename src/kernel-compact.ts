@@ -12,8 +12,8 @@ import type {
 } from './kernel-types.ts'
 import { asKernelExpr, toPublicSpelling } from './kernel-validate.ts'
 
-const ZERO = 0
-const JSON_NULL: unknown = JSON.parse('null')
+// oxlint-disable-next-line no-magic-numbers -- Degenerate fallback domain bounds when kernel omits finite_domain.
+const EMPTY_FINITE_DOMAIN = { hi: 0, lo: 0 }
 
 const stripQuantifierOrAgg = (expr: KernelExpr, strip: (sub: KernelExpr) => KernelExpr): KernelExpr => {
   if (expr.kind === 'forall' || expr.kind === 'exists') {
@@ -29,7 +29,8 @@ const stripQuantifierOrAgg = (expr: KernelExpr, strip: (sub: KernelExpr) => Kern
   const condExpr = asKernelExpr(expr.condition)
   const valExpr = asKernelExpr(expr.value)
   const result: KernelExpr = {
-    condition: Predicate.isNotNullish(condExpr) ? strip(condExpr) : JSON_NULL,
+    // oxlint-disable-next-line unicorn/no-null -- Compact kernel AST schema represents an absent condition as JSON null.
+    condition: Predicate.isNotNullish(condExpr) ? strip(condExpr) : null,
     kind: expr.kind,
   }
   if (Predicate.isString(expr.binding)) {
@@ -70,7 +71,8 @@ const stripCompoundExpr = (expr: KernelExpr, strip: (sub: KernelExpr) => KernelE
     }
     if (Predicate.isNotNullish(expr.pattern)) {
       result.pattern = {
-        binding: Predicate.isString(expr.pattern.binding) ? expr.pattern.binding : JSON_NULL,
+        // oxlint-disable-next-line unicorn/no-null -- Compact kernel AST schema represents an absent pattern binding as JSON null.
+        binding: Predicate.isString(expr.pattern.binding) ? expr.pattern.binding : null,
         kind: expr.pattern.kind,
       }
     }
@@ -243,7 +245,7 @@ const compactAction = (pubAct: { name: string; params: string[] }, kernelAction:
     parameters: pubAct.params.map((pName) => {
       const param = paramByName.get(pName)
       return {
-        finite_domain: param?.finite_domain ?? { hi: ZERO, lo: ZERO },
+        finite_domain: param?.finite_domain ?? EMPTY_FINITE_DOMAIN,
         name: param?.name ?? pName,
         type: param?.type ?? { kind: 'int' },
       }

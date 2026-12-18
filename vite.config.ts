@@ -56,10 +56,6 @@ export default defineConfig({
         command: 'fsl-testgen plugin-check node dist/cli.mjs',
         dependsOn: ['build'],
       },
-      regenerate: {
-        command: 'bash scripts/regenerate.sh',
-        dependsOn: ['build'],
-      },
       test: {
         command: 'vp test run',
       },

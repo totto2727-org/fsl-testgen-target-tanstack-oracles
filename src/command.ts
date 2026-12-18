@@ -3,13 +3,14 @@ import { CliConfig, CliError, CliOutput, Command, Flag, GlobalFlag } from 'effec
 
 import { handlePluginRequestJson } from './plugin.ts'
 
-const ONE = 1
-const TWO = 2
+const MIN_POSITIVE_INT = 1
 const DEFAULT_RUNS = 60
 const DEFAULT_BASES = 3
+// oxlint-disable-next-line no-magic-numbers -- Default fixed-seed campaign pair (seeds 1 and 2).
+const DEFAULT_FIXED_SEEDS = [1, 2]
 const PLUGIN_VERSION = '0.1.0'
 
-const PositiveIntSchema = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(ONE)))
+const PositiveIntSchema = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(MIN_POSITIVE_INT)))
 const SeedIntFromString = Schema.NumberFromString.pipe(Schema.check(Schema.isInt()))
 const decodeSeedInt = Schema.decodeEffect(SeedIntFromString)
 
@@ -60,7 +61,7 @@ const fixedSeedsFlag = Flag.String('fixed-seeds').pipe(
   Flag.withMetavar('csv'),
   Flag.mapEffect(parseFixedSeedsCsv),
   Flag.withDescription('Comma-separated fixed seeds for model-based generation'),
-  Flag.withDefault([ONE, TWO]),
+  Flag.withDefault(DEFAULT_FIXED_SEEDS),
 )
 
 const basesFlag = Flag.Int('bases').pipe(

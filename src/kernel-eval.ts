@@ -1,4 +1,4 @@
-import { Array, Predicate, Record } from 'effect'
+import { Array, Number, Predicate, Record } from 'effect'
 
 import type {
   CompactAction,
@@ -21,24 +21,25 @@ import {
   normNum,
 } from './kernel-validate.ts'
 
-const ZERO = 0
-const ONE = 1
-const JSON_NULL: unknown = JSON.parse('null')
-
 const isTruthy = (value: unknown): boolean => value === true
 
 export const euclideanDiv = (dividend: number, divisor: number): number => {
-  if (divisor === ZERO) {
-    return ZERO
+  // oxlint-disable-next-line no-magic-numbers -- Division by 0 returns 0 in FSL kernel arithmetic.
+  if (divisor === 0) {
+    // oxlint-disable-next-line no-magic-numbers -- Division by 0 returns 0 in FSL kernel arithmetic.
+    return 0
   }
   const quotient = Math.trunc(dividend / divisor)
   const remainder = dividend % divisor
-  return remainder < ZERO ? normNum(divisor > ZERO ? quotient - ONE : quotient + ONE) : normNum(quotient)
+  // oxlint-disable-next-line no-magic-numbers -- Euclidean division adjusts negative remainder toward -infinity/+infinity by 1.
+  return remainder < 0 ? normNum(divisor > 0 ? quotient - 1 : quotient + 1) : normNum(quotient)
 }
 
 export const euclideanMod = (dividend: number, divisor: number): number => {
-  if (divisor === ZERO) {
-    return ZERO
+  // oxlint-disable-next-line no-magic-numbers -- Modulo by 0 returns 0 in FSL kernel arithmetic.
+  if (divisor === 0) {
+    // oxlint-disable-next-line no-magic-numbers -- Modulo by 0 returns 0 in FSL kernel arithmetic.
+    return 0
   }
   const absDivisor = Math.abs(divisor)
   return normNum(((dividend % absDivisor) + absDivisor) % absDivisor)
@@ -61,7 +62,8 @@ interface EvalRuntime {
   baseEnv: Record<string, unknown>
 }
 
-const toNumber = (value: unknown): number => (Predicate.isNumber(value) ? value : ZERO)
+// oxlint-disable-next-line no-magic-numbers -- Non-numeric fallback coerces to 0 in kernel arithmetic evaluation.
+const toNumber = (value: unknown): number => (Predicate.isNumber(value) ? value : 0)
 
 const ARITHMETIC_OPS: Record<string, (numA: number, numB: number) => number | boolean> = {
   '%': euclideanMod,
@@ -116,14 +118,16 @@ const evalQuantifier = (
     }).length
   }
   const valExpr = asKernelExpr(expr.value)
-  const total = Array.reduce(vals, ZERO, (acc, val) => {
-    const innerCtx = { ...ctx, env: { ...ctx.env, [bindingName]: val } }
-    if (Predicate.isNotNullish(condExpr) && !isTruthy(meta.evalFn(condExpr, innerCtx))) {
-      return acc
-    }
-    const itemVal = Predicate.isNotNullish(valExpr) ? meta.evalFn(valExpr, innerCtx) : ZERO
-    return acc + toNumber(itemVal)
-  })
+  const total = Number.sumAll(
+    vals.map((val) => {
+      const innerCtx = { ...ctx, env: { ...ctx.env, [bindingName]: val } }
+      if (Predicate.isNotNullish(condExpr) && !isTruthy(meta.evalFn(condExpr, innerCtx))) {
+        // oxlint-disable-next-line no-magic-numbers -- Excluded items contribute 0 to sum aggregate.
+        return 0
+      }
+      return Predicate.isNotNullish(valExpr) ? toNumber(meta.evalFn(valExpr, innerCtx)) : toNumber(undefined)
+    }),
+  )
   return normNum(total)
 }
 
@@ -285,7 +289,8 @@ const makeEvalFns = (runtime: EvalRuntime): { evalExpr: ExprEvalFn; evalBoolWith
       return isTruthy(expr.value)
     }
     if (expr.kind === 'none') {
-      return JSON_NULL
+      // oxlint-disable-next-line unicorn/no-null -- FSL Option.none evaluates to JSON null.
+      return null
     }
     if (expr.kind === 'var' && Predicate.isString(expr.name)) {
       return evalVarExpr(expr.name, ctx, runtime)
@@ -375,7 +380,8 @@ const evaluateActionGuards = (
 ): GuardEvalState =>
   Array.reduce(
     action.guards,
-    { env: meta.initialEnv, failedIndex: undefined as number | undefined, reqIndex: ZERO },
+    // oxlint-disable-next-line no-magic-numbers -- Requires guard indexing is 0-based.
+    { env: meta.initialEnv, failedIndex: undefined as number | undefined, reqIndex: 0 },
     (acc, guard) => {
       if (Predicate.isNotNullish(acc.failedIndex)) {
         return acc
@@ -387,7 +393,8 @@ const evaluateActionGuards = (
       if (guard.kind === 'requires' && Predicate.isNotNullish(guard.expression)) {
         const res = meta.evalBoolWithBindings(guard.expression, { env: acc.env, oldState: preState, state: preState })
         return res.value
-          ? { env: res.env, failedIndex: undefined, reqIndex: acc.reqIndex + ONE }
+          ? // oxlint-disable-next-line no-magic-numbers -- Advance 0-based requires guard counter by 1.
+            { env: res.env, failedIndex: undefined, reqIndex: acc.reqIndex + 1 }
           : { env: acc.env, failedIndex: acc.reqIndex, reqIndex: acc.reqIndex }
       }
       return acc
