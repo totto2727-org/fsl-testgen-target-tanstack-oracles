@@ -30,14 +30,6 @@ Configure the target in `fsl-testgen.toml`:
 [targets.tanstack-oracles]
 command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles"]
 timeout_seconds = 30
-
-[targets.tanstack-oracles-lib]
-command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--library-only"]
-timeout_seconds = 30
-
-[targets.tanstack-oracles-traces]
-command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--traces-only"]
-timeout_seconds = 30
 ```
 
 Then run `fslc testgen-input` piped into `fsl-testgen generate`:
