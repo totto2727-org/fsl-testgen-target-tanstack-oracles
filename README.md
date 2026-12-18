@@ -24,34 +24,30 @@ vp add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-
 
 ## CLI usage
 
-### Target resolution
+Configure the target in `fsl-testgen.toml`:
 
-`fsl-testgen` resolves non-built-in targets in two ways:
+```toml
+[targets.tanstack-oracles]
+command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles"]
+timeout_seconds = 30
 
-1. **Automatic `PATH` discovery**: Because this package exposes the `fsl-testgen-target-tanstack-oracles` binary, installing it on `PATH` (or running under `vp exec`) lets you run `--target tanstack-oracles` directly without a config file:
+[targets.tanstack-oracles-lib]
+command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--library-only"]
+timeout_seconds = 30
 
-   ```bash
-   fslc testgen-input path/to/spec.fsl \
-     | vp exec fsl-testgen generate --target tanstack-oracles --out-dir tests
-   ```
+[targets.tanstack-oracles-traces]
+command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--traces-only"]
+timeout_seconds = 30
+```
 
-2. **Explicit `fsl-testgen.toml` configuration** (recommended when passing plugin flags such as `--library-only` or `--traces-only`):
+Then run `fslc testgen-input` piped into `fsl-testgen generate`:
 
-   ```toml
-   [targets.tanstack-oracles]
-   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles"]
-   timeout_seconds = 30
-   
-   [targets.tanstack-oracles-lib]
-   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--library-only"]
-   timeout_seconds = 30
-   
-   [targets.tanstack-oracles-traces]
-   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--traces-only"]
-   timeout_seconds = 30
-   ```
+```bash
+fslc testgen-input path/to/spec.fsl \
+  | fsl-testgen generate --target tanstack-oracles --out-dir tests
+```
 
-   (This repository's own `fsl-testgen.toml` points at `["node", "dist/cli.mjs", ...]` for local development.)
+(This repository's own `fsl-testgen.toml` points at `["node", "dist/cli.mjs", ...]` for local development.)
 
 ### CLI flags
 
