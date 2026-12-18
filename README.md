@@ -1,15 +1,26 @@
 # @totto2727/fsl-testgen-target-tanstack-oracles
 
-`fsl-testgen` Protocol 1 target plugin generating [`@tanstack/oracles`](https://www.npmjs.com/package/@tanstack/oracles) Vitest conformance suites from FSL (`fslc testgen-input`) documents.
+[`fsl-testgen`](https://github.com/ymm-oss/fsl-testgen) [Protocol 1](https://github.com/ymm-oss/fsl-testgen/blob/main/docs/PLUGIN.md) target plugin generating [`@tanstack/oracles`](https://www.npmjs.com/package/@tanstack/oracles) Vitest conformance suites from [FSL](https://gitlab.com/fsl-lang/fsl) (`fslc testgen-input`) documents.
 
 ## Features
 
 - **Protocol 1 compliant**: Reads one `plugin-request.v1` JSON document from `stdin` and writes one `plugin-response.v1` JSON document to `stdout`, never writing files directly.
 - **Model-based (`GeneratedHistories`) by default, with `--traces-only` (`EnumeratedHistories`)**:
-  - By default, compiles the normalized FSL Kernel v1 AST into an independent pure model with `fast-check` shrinkable arbitraries (`canShrinkWithoutContext`-safe), bounded BFS witness synthesis (`maxActionCalls: 512`), `partial_operations` (`rollback`) evaluation, and self-verification against baked traces.
+  - By default, compiles the normalized FSL Kernel v1 AST (`kernel.v1`) into an independent pure model with `fast-check` shrinkable arbitraries (`canShrinkWithoutContext`-safe), bounded BFS witness synthesis (`maxActionCalls: 512`), `partial_operations` (`rollback`) evaluation, and self-verification against baked traces.
   - Automatically falls back to baked traces (`EnumeratedHistories`) with a warning diagnostic when `kernel` is `null` (compose dialect) or unsupported, or pass `--traces-only` to emit baked traces directly without a warning.
 - **Safe regeneration**: `--library-only` emits only `<spec>.fsl-lib.ts` so handwritten `*.oracle.test.ts` files with static literal `owns: [...]` and `makeAdapter` wiring are never overwritten.
+- **Strict unwired contract**: Refuses `fsl-testgen --allow-unwired` (`options.unwired == "skip"`) with an `error` diagnostic (exit code `4`) because `@tanstack/oracles` registers `oracleProperty` tests unconditionally (`oracle/no-disabled`) and does not support runtime skipping.
 - **Effect-based core**: Implemented with Effect 4 (`effect`, `@effect/platform-node`) and verified with `@effect/vitest`, `@totto2727/oxlint/preset/library`, `fsl-testgen plugin-check`, and self-hosted `@tanstack/oracles` + `oracle-gaps`.
+
+## Installation
+
+Assumes [`fslc`](https://gitlab.com/fsl-lang/fsl) and [`fsl-testgen`](https://github.com/ymm-oss/fsl-testgen) are available on `PATH` (requires Node.js >= 24).
+
+Install this target plugin and its test runtime dependencies:
+
+```bash
+vp add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-check vitest
+```
 
 ## CLI usage
 
@@ -17,22 +28,23 @@ Configure the target in `fsl-testgen.toml`:
 
 ```toml
 [targets.tanstack-oracles]
-command = ["node", "dist/cli.mjs"]
-timeout_seconds = 30
-
-[targets.tanstack-oracles-lib]
-command = ["node", "dist/cli.mjs", "--library-only"]
-timeout_seconds = 30
-
-[targets.tanstack-oracles-traces]
-command = ["node", "dist/cli.mjs", "--traces-only"]
+command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles"]
 timeout_seconds = 30
 ```
 
-CLI flags:
+Then run `fslc testgen-input` piped into `fsl-testgen generate`:
+
+```bash
+fslc testgen-input path/to/spec.fsl \
+  | fsl-testgen generate --target tanstack-oracles --out-dir tests
+```
+
+(This repository's own `fsl-testgen.toml` points at `["node", "dist/cli.mjs", ...]` for local development.)
+
+### CLI flags
 
 - `--traces-only`: Emit baked traces only (`EnumeratedHistories`) without model-based generation (default: `false`)
-- `--library-only`: Emit only `<spec>.fsl-lib.ts`
+- `--library-only`: Emit only `<spec>.fsl-lib.ts` without the unwired `<spec>.oracle.test.ts` entry stub
 - `--runs <n>`: Default `fast-check` runs per model-based campaign (default: `60`)
 - `--fixed-seeds <csv>`: Comma-separated fixed seeds for model-based generation (default: `1,2`)
 - `--bases <n>`: Default bases per constructed history for model-based generation (default: `3`)
@@ -45,7 +57,7 @@ Plugin source, self-hosting verification, and standalone examples are separated 
 src/                              Plugin implementation & Effect unit tests (src/plugin.test.ts)
   planner.ts                      Formal state machine verified by self-hosting/
 self-hosting/                     Self-hosting oracle suite verifying src/planner.ts
-  tanstack_oracles_plugin.fsl     FSL specification for the plugin planner
+  tanstack_oracles_plugin.fsl     FSL 5 specification for the plugin planner
   planner.adapter.ts              Adapter bridging src/planner.ts to the oracle
   tanstack_oracles_plugin.fsl-lib.ts
   tanstack_oracles_plugin.oracle.test.ts
@@ -57,12 +69,12 @@ examples/                         Self-contained sample suites (1 directory per 
   forbidden-cancel/               order.ts, order.adapter.ts, forbidden_guarded_cancel.fsl-lib.ts, forbidden_guarded_cancel.oracle.test.ts
 ```
 
-Each `examples/<sample>/` directory colocates its implementation, adapter, generated `<spec>.fsl-lib.ts`, and `<spec>.oracle.test.ts` entry file. `fizzbuzz`, `bst`, and `json-doc` also colocate their `.fsl` specifications; `shopping-cart` and `forbidden-cancel` are generated from `fsl-testgen`'s golden `testgen-input` JSON fixtures (`kernel/input.json` and `forbidden/input.json`).
+Each `examples/<sample>/` directory colocates its implementation, adapter, generated `<spec>.fsl-lib.ts`, and `<spec>.oracle.test.ts` entry file. `fizzbuzz`, `bst`, and `json-doc` also colocate their FSL 5 specifications; `shopping-cart` and `forbidden-cancel` are generated from `fsl-testgen`'s golden `testgen-input` JSON fixtures (`kernel/input.json` and `forbidden/input.json`).
 
 ## Development
 
 ```bash
-vp install
+vp install --frozen-lockfile
 vp run ci
 ```
 
@@ -73,7 +85,13 @@ vp test run self-hosting/tanstack_oracles_plugin.oracle.test.ts
 vp test run examples/fizzbuzz/fizz_buzz.oracle.test.ts
 ```
 
-Regenerate a model-based oracle library in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts`:
+Verify Protocol 1 compliance against `fsl-testgen` (requires `fsl-testgen` on `PATH`):
+
+```bash
+vp run plugin-check
+```
+
+Regenerate a model-based oracle library in place without overwriting handwritten `*.oracle.test.ts` or `*.adapter.ts` (requires `fslc` and `fsl-testgen` on `PATH`):
 
 ```bash
 fslc testgen-input self-hosting/tanstack_oracles_plugin.fsl \

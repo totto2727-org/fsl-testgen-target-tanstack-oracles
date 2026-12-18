@@ -9,7 +9,6 @@ import type {
 } from './kernel-types.ts'
 import { domainValuesOfType, matchesPartial } from './kernel-validate.ts'
 
-const ZERO = 0
 const DEFAULT_MAX_STATES = 500
 const DEFAULT_MAX_DEPTH = 6
 const DEFAULT_MAX_ACTION_CALLS = 512
@@ -124,11 +123,11 @@ const buildConcreteCalls = (evaluator: KernelEvaluator, maxActionCalls: number):
 const buildTargetTags = (model: CompactKernelModel): Set<string> => {
   const reachTags = model.properties.reachables.map((prop) => `reachable:${prop.name}`)
   const actionTags = model.actions.flatMap((action) => {
-    const reqCount = action.guards.filter((guard) => guard.kind === 'requires').length
-    const guardTags = globalThis.Array.from({ length: reqCount }, (_unused, gi) => `guard:${action.name}:${gi}:failed`)
+    const reqGuards = action.guards.filter((guard) => guard.kind === 'requires')
+    const guardTags = reqGuards.map((_guard, gi) => `guard:${action.name}:${gi}:failed`)
     return [
       `action:${action.name}:enabled`,
-      ...(reqCount > ZERO ? [`action:${action.name}:rejected`, ...guardTags] : []),
+      ...(Array.isArrayNonEmpty(guardTags) ? [`action:${action.name}:rejected`, ...guardTags] : []),
     ]
   })
   return new Set([...reachTags, ...actionTags])

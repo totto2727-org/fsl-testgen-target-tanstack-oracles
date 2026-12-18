@@ -1,4 +1,4 @@
-import { Array, Predicate } from 'effect'
+import { Array, Option, Predicate } from 'effect'
 
 import {
   COMMON_RUNTIME_HELPERS,
@@ -10,9 +10,6 @@ import {
 import type { TestgenInput } from './kernel-types.ts'
 import type { OrderedObject } from './ordered-json.ts'
 import { getOrderedField, isOrderedObject, stringifyOrdered } from './ordered-json.ts'
-
-const ZERO = 0
-const NOT_FOUND = -1
 
 const TRACES_DRIVER_AND_CHECK = `    driver: (history, observe) => {
       if (!config.makeAdapter) {
@@ -186,7 +183,7 @@ const buildWalkLiteral = (rawWalk: OrderedObject): string => {
 const buildScenarioHistoryLiterals = (
   rawScenarios: unknown[],
   plainInput: TestgenInput,
-): { literals: string[]; measuredKinds: string[]; firstForbiddenIdx: number } => {
+): { literals: string[]; measuredKinds: string[]; firstForbiddenIdx: Option.Option<number> } => {
   const measuredSet = new Set<string>()
   const literals = rawScenarios.map((rawScenario, idx) => {
     const plainSc = plainInput.scenarios[idx]
@@ -210,7 +207,8 @@ const buildScenarioHistoryLiterals = (
     const rejByLit = hasForbidden && Predicate.isNotNullish(rejBy) ? JSON.stringify(rejBy) : 'null'
     return `  { kind: 'scenario', label: ${JSON.stringify(label)}, scenarioKind: ${JSON.stringify(scKind)}, initialState: ${initLit}, steps: ${stepsLit}, expectedStates: ${expStatesLit}, forbiddenStep: ${forbStepLit}, rejectedBy: ${rejByLit} }`
   })
-  const firstForbiddenIdx = plainInput.scenarios.findIndex(
+  const firstForbiddenIdx = Array.findFirstIndex(
+    plainInput.scenarios,
     (sc) => sc.kind === 'forbidden' && Predicate.isNotNullish(sc.forbidden_step),
   )
   return {
@@ -220,10 +218,14 @@ const buildScenarioHistoryLiterals = (
   }
 }
 
-const buildTracesCalibrations = (plainInput: TestgenInput, walkIdx: number, firstForbiddenIdx: number): string[] => {
+const buildTracesCalibrations = (
+  plainInput: TestgenInput,
+  walkIdx: number,
+  firstForbiddenIdx: Option.Option<number>,
+): string[] => {
   const snippets: string[] = []
   if (Array.isArrayNonEmpty(plainInput.state)) {
-    const stateKey = plainInput.state[ZERO]
+    const [stateKey] = plainInput.state
     snippets.push(`    {
       name: 'detects corrupted initial state',
       law: 'state conformance',
@@ -236,11 +238,11 @@ const buildTracesCalibrations = (plainInput: TestgenInput, walkIdx: number, firs
         ),
     }`)
   }
-  if (firstForbiddenIdx > NOT_FOUND) {
+  if (Option.isSome(firstForbiddenIdx)) {
     snippets.push(`    {
       name: 'detects accepted forbidden step',
       law: 'guard rejection',
-      history: { enumerated: ${firstForbiddenIdx} },
+      history: { enumerated: ${firstForbiddenIdx.value} },
       corrupt: (trace) =>
         trace.map((obs) =>
           obs.checkpoint === 'forbidden:result'

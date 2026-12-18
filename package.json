@@ -1,7 +1,6 @@
 {
   "name": "@totto2727/fsl-testgen-target-tanstack-oracles",
   "version": "0.1.0",
-  "private": true,
   "description": "fsl-testgen Protocol 1 target plugin generating @tanstack/oracles Vitest suites",
   "license": "MIT",
   "repository": {

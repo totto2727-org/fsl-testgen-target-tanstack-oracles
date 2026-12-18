@@ -12,12 +12,10 @@ import type {
   ValidationOutcome,
 } from './kernel-types.ts'
 
-const ZERO = 0
-const ONE = 1
-const NEG_ZERO = -0
 const MAX_PARAM_DEPTH = 8
 const MAX_STRUCT_CARTESIAN = 256
-const JSON_NULL: unknown = JSON.parse('null')
+// oxlint-disable-next-line unicorn/no-null -- FSL Option<T> none value is represented as JSON null in testgen-input.v1.
+const OPTION_NONE = null
 
 const RecordSchema = Schema.Record(Schema.String, Schema.Unknown)
 const ExprBaseSchema = Schema.Struct({ kind: Schema.String })
@@ -54,7 +52,8 @@ const SUPPORTED_BINARY_OPS = new Set(['and', 'or', '=>', '==', '!=', '+', '-', '
 
 export const toPublicSpelling = (name: string): string => name.replace('__', '.').replaceAll('QqDbSepqQ', '__')
 
-export const normNum = (num: number): number => (Object.is(num, NEG_ZERO) ? ZERO : num)
+// oxlint-disable-next-line no-magic-numbers -- Normalize IEEE-754 negative zero (-0) to +0 for FSL integer equality.
+export const normNum = (num: number): number => (Object.is(num, -0) ? 0 : num)
 
 export const isRecord = (value: unknown): boolean =>
   Predicate.isObject(value) && !Array.isArray(value) && Schema.is(RecordSchema)(value)
@@ -122,8 +121,7 @@ export const matchesPartial = (observed: unknown, expected: unknown): boolean =>
   })
 }
 
-const rangeInclusive = (lo: number, hi: number): number[] =>
-  hi < lo ? [] : globalThis.Array.from({ length: hi - lo + ONE }, (_unused, idx) => lo + idx)
+const rangeInclusive = (lo: number, hi: number): number[] => (hi < lo ? [] : Array.range(lo, hi))
 
 const extendRecord = (obj: Record<string, unknown>, key: string, val: unknown): Record<string, unknown> =>
   Object.fromEntries([...Object.entries(obj), [key, val]])
@@ -182,7 +180,7 @@ export const domainValuesOfType = (
   }
   if (typeNode.kind === 'option') {
     const inner = domainValuesOfType(typeNode.item, typesByName)
-    return Predicate.isNotNullish(inner) ? [JSON_NULL, ...inner] : undefined
+    return Predicate.isNotNullish(inner) ? [OPTION_NONE, ...inner] : undefined
   }
   if (typeNode.kind === 'named' && Predicate.isString(typeNode.name)) {
     return domainValuesForNamed(typeNode.name, typesByName, (node) => domainValuesOfType(node, typesByName))
@@ -197,19 +195,20 @@ const defaultNamedValue = (
 ): unknown => {
   const decl = typesByName.get(name)
   if (Predicate.isNullish(decl)) {
-    return JSON_NULL
+    return OPTION_NONE
   }
   const def = decl.definition
   if (def.kind === 'domain') {
-    return def.lo ?? ZERO
+    // oxlint-disable-next-line no-magic-numbers -- Default integer domain lower bound is 0 when omitted.
+    return def.lo ?? 0
   }
   if (def.kind === 'enum') {
-    return def.members?.[ZERO] ?? JSON_NULL
+    return def.members?.[0] ?? OPTION_NONE
   }
   if (def.kind === 'struct') {
     return Object.fromEntries((def.fields ?? []).map((field) => [field.name, resolve(field.type)]))
   }
-  return JSON_NULL
+  return OPTION_NONE
 }
 
 export const defaultValueOfType = (typeNode: KernelTypeNode, typesByName: Map<string, KernelTypeDecl>): unknown => {
@@ -217,13 +216,15 @@ export const defaultValueOfType = (typeNode: KernelTypeNode, typesByName: Map<st
     return false
   }
   if (typeNode.kind === 'int') {
-    return ZERO
+    // oxlint-disable-next-line no-magic-numbers -- Default FSL integer value is 0.
+    return 0
   }
   if (typeNode.kind === 'domain') {
-    return typeNode.lo ?? ZERO
+    // oxlint-disable-next-line no-magic-numbers -- Default integer domain lower bound is 0 when omitted.
+    return typeNode.lo ?? 0
   }
   if (typeNode.kind === 'option') {
-    return JSON_NULL
+    return OPTION_NONE
   }
   if (typeNode.kind === 'seq' || typeNode.kind === 'set') {
     return []
@@ -236,13 +237,13 @@ export const defaultValueOfType = (typeNode: KernelTypeNode, typesByName: Map<st
   if (typeNode.kind === 'named' && Predicate.isString(typeNode.name)) {
     return defaultNamedValue(typeNode.name, typesByName, (node) => defaultValueOfType(node, typesByName))
   }
-  return JSON_NULL
+  return OPTION_NONE
 }
 
 export const isSupportedParamType = (
   typeNode: KernelTypeNode | undefined,
   typesByName: Map<string, KernelTypeDecl>,
-  depth = ZERO,
+  depth = 0,
 ): boolean => {
   if (depth > MAX_PARAM_DEPTH || Predicate.isNullish(typeNode)) {
     return false
@@ -250,8 +251,10 @@ export const isSupportedParamType = (
   if (typeNode.kind === 'bool' || typeNode.kind === 'domain' || typeNode.kind === 'int') {
     return true
   }
+  // oxlint-disable-next-line no-magic-numbers -- Increment recursion depth by 1 for nested parameter types.
+  const nextDepth = depth + 1
   if (typeNode.kind === 'option') {
-    return isSupportedParamType(typeNode.item, typesByName, depth + ONE)
+    return isSupportedParamType(typeNode.item, typesByName, nextDepth)
   }
   if (typeNode.kind === 'named' && Predicate.isString(typeNode.name)) {
     const decl = typesByName.get(typeNode.name)
@@ -266,7 +269,7 @@ export const isSupportedParamType = (
       return Array.isArray(def.members) && Array.isArrayNonEmpty(def.members)
     }
     if (def.kind === 'struct') {
-      return (def.fields ?? []).every((field) => isSupportedParamType(field.type, typesByName, depth + ONE))
+      return (def.fields ?? []).every((field) => isSupportedParamType(field.type, typesByName, nextDepth))
     }
   }
   return false

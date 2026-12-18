@@ -52,6 +52,10 @@ export default defineConfig({
       fix: {
         command: 'vp check --fix',
       },
+      'plugin-check': {
+        command: 'fsl-testgen plugin-check node dist/cli.mjs',
+        dependsOn: ['build'],
+      },
       test: {
         command: 'vp test run',
       },

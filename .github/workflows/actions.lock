@@ -6,6 +6,9 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v7.0.1'
         - 'totto2727-org/monorepo@main'
+    '.github/workflows/publish.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'totto2727-org/monorepo@main'
     '.github/workflows/verify-lockfile.yaml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'

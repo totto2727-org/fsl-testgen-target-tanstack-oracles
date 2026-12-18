@@ -1,23 +1,27 @@
+/**
+ * Order-preserving JSON parser and serializer for `fsl-testgen` Protocol 1.
+ *
+ * Why this module maintains a custom JSON parser instead of using `JSON.parse`:
+ * 1. **Object key order preservation (`testgen-input.v1` / Protocol 1 contract)**:
+ *    `fsl-testgen` requires generators to emit state fields, parameters, and map
+ *    entries in the exact member order provided by `fslc`. JavaScript's `JSON.parse`
+ *    produces plain objects whose own property iteration reorders array-index keys
+ *    (`"0"`, `"1"`, …) before non-index keys in ascending numeric order, losing the
+ *    original key order for integer-keyed maps and mixed-key objects.
+ * 2. **Pre-rounding detection of unsafe integer literals**:
+ *    `JSON.parse` immediately rounds integer literals outside JavaScript's exact
+ *    IEEE-754 safe integer range (`Number.MIN_SAFE_INTEGER`..`Number.MAX_SAFE_INTEGER`)
+ *    before user code can inspect them. Scanning raw numeric lexemes during parsing
+ *    allows the plugin to detect unsafe integers before precision loss and refuse
+ *    the request with the exact original lexeme and JSON path.
+ */
 import { Array, Effect, Predicate, Schema, String } from 'effect'
 
 import { OrderedJsonParseError } from './errors.ts'
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER)
 const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER)
-const SPACE_CODE = 32
-const TAB_CODE = 9
-const LF_CODE = 10
-const CR_CODE = 13
-const ESCAPE_STEP = 2
-const CHAR_STEP = 1
-const TRUE_LEN = 4
-const FALSE_LEN = 5
-const NULL_LEN = 4
-const ZERO = 0
-const NEG_ZERO = -0
 const INTEGER_LEXEME_RE = /^-?(?:0|[1-9]\d*)$/u
-
-const JSON_NULL: unknown = JSON.parse('null')
 
 export interface UnsafeIntegerFinding {
   path: string
@@ -68,18 +72,16 @@ interface ParseStep<A> {
 
 type ValueParser = (cursor: ParseCursor, path: string) => Effect.Effect<ParseStep<unknown>, OrderedJsonParseError>
 
-const isWhitespaceCode = (code: number | undefined): boolean =>
-  code === SPACE_CODE || code === TAB_CODE || code === LF_CODE || code === CR_CODE
+const advance = (cursor: ParseCursor, token: string): ParseCursor => ({
+  ...cursor,
+  index: cursor.index + token.length,
+})
 
 const skipWs = (cursor: ParseCursor): ParseCursor => {
-  const nextIndex = (idx: number): number => {
-    if (idx >= cursor.text.length) {
-      return idx
-    }
-    const code = cursor.text.codePointAt(idx)
-    return isWhitespaceCode(code) ? nextIndex(idx + CHAR_STEP) : idx
-  }
-  return { ...cursor, index: nextIndex(cursor.index) }
+  const matcher = /[ \t\r\n]*/uy
+  matcher.lastIndex = cursor.index
+  matcher.exec(cursor.text)
+  return { ...cursor, index: matcher.lastIndex }
 }
 
 const scanStringEnd = (text: string, start: number): Effect.Effect<number, OrderedJsonParseError> => {
@@ -89,7 +91,7 @@ const scanStringEnd = (text: string, start: number): Effect.Effect<number, Order
   if (Predicate.isNullish(matched)) {
     return Effect.fail(new OrderedJsonParseError({ message: `Unterminated string at offset ${start}`, offset: start }))
   }
-  return Effect.succeed(start + matched[ZERO].length)
+  return Effect.succeed(start + matched[0].length)
 }
 
 const parseRawJson = (raw: string, offset: number): Effect.Effect<unknown, OrderedJsonParseError> =>
@@ -132,37 +134,22 @@ const parseString = (cursor: ParseCursor): Effect.Effect<ParseStep<string>, Orde
     return { cursor: { ...cursor, index: end }, value: parsed }
   })
 
-const scanDigits = (text: string, idx: number): number => {
-  if (idx >= text.length) {
-    return idx
+const scanNumberLexeme = (text: string, start: number): { end: number; lexeme: string; isFloat: boolean } => {
+  const matcher = /-?\d*(?:\.\d*)?(?:[eE][+-]?\d*)?/uy
+  matcher.lastIndex = start
+  const matched = matcher.exec(text)
+  const lexeme = matched?.[0] ?? ''
+  return {
+    end: start + lexeme.length,
+    isFloat: lexeme.includes('.') || lexeme.includes('e') || lexeme.includes('E'),
+    lexeme,
   }
-  const ch = text[idx]
-  if (Predicate.isNotNullish(ch) && ch >= '0' && ch <= '9') {
-    return scanDigits(text, idx + CHAR_STEP)
-  }
-  return idx
-}
-
-const scanNumberEnd = (text: string, start: number): { end: number; isFloat: boolean } => {
-  const afterSign = text[start] === '-' ? start + CHAR_STEP : start
-  const afterInt = scanDigits(text, afterSign)
-  const hasDot = text[afterInt] === '.'
-  const afterFrac = hasDot ? scanDigits(text, afterInt + CHAR_STEP) : afterInt
-  const expChar = text[afterFrac]
-  const hasExp = expChar === 'e' || expChar === 'E'
-  if (!hasExp) {
-    return { end: afterFrac, isFloat: hasDot }
-  }
-  const expSignChar = text[afterFrac + CHAR_STEP]
-  const expStart = expSignChar === '+' || expSignChar === '-' ? afterFrac + ESCAPE_STEP : afterFrac + CHAR_STEP
-  return { end: scanDigits(text, expStart), isFloat: true }
 }
 
 const parseNumber = (cursor: ParseCursor, path: string): Effect.Effect<ParseStep<number>, OrderedJsonParseError> =>
   Effect.gen(function* () {
     const start = cursor.index
-    const { end, isFloat } = scanNumberEnd(cursor.text, start)
-    const lexeme = cursor.text.slice(start, end)
+    const { end, isFloat, lexeme } = scanNumberLexeme(cursor.text, start)
     const parsed = yield* parseRawJson(lexeme, start)
     if (!Predicate.isNumber(parsed)) {
       return yield* new OrderedJsonParseError({
@@ -182,7 +169,8 @@ const parseNumber = (cursor: ParseCursor, path: string): Effect.Effect<ParseStep
           )
     return {
       cursor: { ...cursor, index: end, unsafeIntegers: nextUnsafe },
-      value: Object.is(parsed, NEG_ZERO) ? ZERO : parsed,
+      // oxlint-disable-next-line no-magic-numbers -- Normalize IEEE-754 negative zero (-0) to +0 for JSON value equality.
+      value: Object.is(parsed, -0) ? 0 : parsed,
     }
   })
 
@@ -205,20 +193,20 @@ const parseObjectEntries = (state: ObjectParseState): Effect.Effect<ParseStep<Or
       })
     }
     const childPath = String.isEmpty(state.path) ? keyStep.value : `${state.path}.${keyStep.value}`
-    const valStep = yield* state.parseVal({ ...afterKey, index: afterKey.index + CHAR_STEP }, childPath)
+    const valStep = yield* state.parseVal(advance(afterKey, ':'), childPath)
     const afterVal = skipWs(valStep.cursor)
     const nextAcc: [string, unknown][] = [...state.acc, [keyStep.value, valStep.value]]
     const sep = afterVal.text[afterVal.index]
     if (sep === ',') {
       return yield* parseObjectEntries({
         acc: nextAcc,
-        cursor: { ...afterVal, index: afterVal.index + CHAR_STEP },
+        cursor: advance(afterVal, ','),
         parseVal: state.parseVal,
         path: state.path,
       })
     }
     if (sep === '}') {
-      return { cursor: { ...afterVal, index: afterVal.index + CHAR_STEP }, value: makeOrderedObject(nextAcc) }
+      return { cursor: advance(afterVal, '}'), value: makeOrderedObject(nextAcc) }
     }
     return yield* new OrderedJsonParseError({
       message: `Expected ',' or '}' at offset ${afterVal.index}`,
@@ -229,28 +217,26 @@ const parseObjectEntries = (state: ObjectParseState): Effect.Effect<ParseStep<Or
 interface ArrayParseState {
   cursor: ParseCursor
   path: string
-  idx: number
   acc: unknown[]
   parseVal: ValueParser
 }
 
 const parseArrayItems = (state: ArrayParseState): Effect.Effect<ParseStep<unknown[]>, OrderedJsonParseError> =>
   Effect.gen(function* () {
-    const valStep = yield* state.parseVal(state.cursor, `${state.path}[${state.idx}]`)
+    const valStep = yield* state.parseVal(state.cursor, `${state.path}[${state.acc.length}]`)
     const afterVal = skipWs(valStep.cursor)
     const nextAcc = [...state.acc, valStep.value]
     const sep = afterVal.text[afterVal.index]
     if (sep === ',') {
       return yield* parseArrayItems({
         acc: nextAcc,
-        cursor: { ...afterVal, index: afterVal.index + CHAR_STEP },
-        idx: state.idx + CHAR_STEP,
+        cursor: advance(afterVal, ','),
         parseVal: state.parseVal,
         path: state.path,
       })
     }
     if (sep === ']') {
-      return { cursor: { ...afterVal, index: afterVal.index + CHAR_STEP }, value: nextAcc }
+      return { cursor: advance(afterVal, ']'), value: nextAcc }
     }
     return yield* new OrderedJsonParseError({
       message: `Expected ',' or ']' at offset ${afterVal.index}`,
@@ -259,14 +245,15 @@ const parseArrayItems = (state: ArrayParseState): Effect.Effect<ParseStep<unknow
   })
 
 const parseKeyword = (cursor: ParseCursor, ch: string): Effect.Effect<ParseStep<unknown>, OrderedJsonParseError> => {
-  if (ch === 't' && cursor.text.startsWith('true', cursor.index)) {
-    return Effect.succeed({ cursor: { ...cursor, index: cursor.index + TRUE_LEN }, value: true })
+  if (cursor.text.startsWith('true', cursor.index)) {
+    return Effect.succeed({ cursor: advance(cursor, 'true'), value: true })
   }
-  if (ch === 'f' && cursor.text.startsWith('false', cursor.index)) {
-    return Effect.succeed({ cursor: { ...cursor, index: cursor.index + FALSE_LEN }, value: false })
+  if (cursor.text.startsWith('false', cursor.index)) {
+    return Effect.succeed({ cursor: advance(cursor, 'false'), value: false })
   }
-  if (ch === 'n' && cursor.text.startsWith('null', cursor.index)) {
-    return Effect.succeed({ cursor: { ...cursor, index: cursor.index + NULL_LEN }, value: JSON_NULL })
+  if (cursor.text.startsWith('null', cursor.index)) {
+    // oxlint-disable-next-line unicorn/no-null -- JSON null literal must decode to JavaScript null per Protocol 1 / testgen-input.v1.
+    return Effect.succeed({ cursor: advance(cursor, 'null'), value: null })
   }
   return Effect.fail(
     new OrderedJsonParseError({
@@ -284,18 +271,18 @@ const parseValue: ValueParser = (cursor, path) =>
     }
     const ch = cur.text[cur.index] ?? ''
     if (ch === '{') {
-      const inner = skipWs({ ...cur, index: cur.index + CHAR_STEP })
+      const inner = skipWs(advance(cur, '{'))
       if (inner.text[inner.index] === '}') {
-        return { cursor: { ...inner, index: inner.index + CHAR_STEP }, value: makeOrderedObject([]) }
+        return { cursor: advance(inner, '}'), value: makeOrderedObject([]) }
       }
       return yield* parseObjectEntries({ acc: [], cursor: inner, parseVal: parseValue, path })
     }
     if (ch === '[') {
-      const inner = skipWs({ ...cur, index: cur.index + CHAR_STEP })
+      const inner = skipWs(advance(cur, '['))
       if (inner.text[inner.index] === ']') {
-        return { cursor: { ...inner, index: inner.index + CHAR_STEP }, value: [] }
+        return { cursor: advance(inner, ']'), value: [] }
       }
-      return yield* parseArrayItems({ acc: [], cursor: inner, idx: ZERO, parseVal: parseValue, path })
+      return yield* parseArrayItems({ acc: [], cursor: inner, parseVal: parseValue, path })
     }
     if (ch === '"') {
       return yield* parseString(cur)
@@ -309,7 +296,8 @@ const parseValue: ValueParser = (cursor, path) =>
 export const parseOrderedJson = Effect.fnUntraced(function* (
   text: string,
 ): Effect.fn.Return<ParsedOrderedJson, OrderedJsonParseError> {
-  const step = yield* parseValue({ index: ZERO, text, unsafeIntegers: [] }, '')
+  // oxlint-disable-next-line no-magic-numbers -- Parsing begins at string offset 0.
+  const step = yield* parseValue({ index: 0, text, unsafeIntegers: [] }, '')
   const after = skipWs(step.cursor)
   if (after.index !== text.length) {
     return yield* new OrderedJsonParseError({
@@ -328,7 +316,7 @@ export const stringifyOrdered = (value: unknown): string => {
     return value ? 'true' : 'false'
   }
   if (Predicate.isNumber(value)) {
-    return Object.is(value, NEG_ZERO) ? '0' : JSON.stringify(value)
+    return JSON.stringify(value)
   }
   if (Predicate.isString(value)) {
     return JSON.stringify(value)
