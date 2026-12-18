@@ -19,7 +19,7 @@ Assumes [`fslc`](https://gitlab.com/fsl-lang/fsl) and [`fsl-testgen`](https://gi
 Install this target plugin and its test runtime dependencies:
 
 ```bash
-pnpm add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-check vitest
+vp add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fast-check vitest
 ```
 
 ## CLI usage
@@ -28,26 +28,26 @@ pnpm add -D @totto2727/fsl-testgen-target-tanstack-oracles @tanstack/oracles fas
 
 `fsl-testgen` resolves non-built-in targets in two ways:
 
-1. **Automatic `PATH` discovery**: Because this package exposes the `fsl-testgen-target-tanstack-oracles` binary, installing it on `PATH` (or running under `pnpm exec` / `vp exec`) lets you run `--target tanstack-oracles` directly without a config file:
+1. **Automatic `PATH` discovery**: Because this package exposes the `fsl-testgen-target-tanstack-oracles` binary, installing it on `PATH` (or running under `vp exec`) lets you run `--target tanstack-oracles` directly without a config file:
 
    ```bash
    fslc testgen-input path/to/spec.fsl \
-     | pnpm exec fsl-testgen generate --target tanstack-oracles --out-dir tests
+     | vp exec fsl-testgen generate --target tanstack-oracles --out-dir tests
    ```
 
 2. **Explicit `fsl-testgen.toml` configuration** (recommended when passing plugin flags such as `--library-only` or `--traces-only`):
 
    ```toml
    [targets.tanstack-oracles]
-   command = ["pnpm", "exec", "fsl-testgen-target-tanstack-oracles"]
+   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles"]
    timeout_seconds = 30
    
    [targets.tanstack-oracles-lib]
-   command = ["pnpm", "exec", "fsl-testgen-target-tanstack-oracles", "--library-only"]
+   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--library-only"]
    timeout_seconds = 30
    
    [targets.tanstack-oracles-traces]
-   command = ["pnpm", "exec", "fsl-testgen-target-tanstack-oracles", "--traces-only"]
+   command = ["vp", "exec", "fsl-testgen-target-tanstack-oracles", "--traces-only"]
    timeout_seconds = 30
    ```
 
