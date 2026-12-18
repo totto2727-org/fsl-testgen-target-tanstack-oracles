@@ -1,5 +1,3 @@
-# Disabled until package metadata and the registry's GitHub trust are configured.
-# Follow AGENTS.md, then rename this file to publish.yml.
 name: Publish to npm
 
 # Keep this trigger when creating a project from the template.
@@ -19,11 +17,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: totto2727-org/monorepo/.github/actions/setup-nix@main
+        with:
+          dev-shell: ci
       - uses: totto2727-org/monorepo/.github/actions/setup-typescript@main
       - name: Build npm artifact
         run: |
-          eval "$(nix print-dev-env "$GITHUB_WORKSPACE#default")"
+          eval "$(nix print-dev-env "$GITHUB_WORKSPACE#ci")"
           vp pack
       - uses: totto2727-org/monorepo/.github/actions/publish-npm@main
         with:
+          dev-shell: ci
           working-directory: .
