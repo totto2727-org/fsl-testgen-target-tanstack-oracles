@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Auto-generated FSL conformance oracle library (@tanstack/oracles, Model-Based: Kernel AST Model + fast-check GeneratedHistories).
 // Source: tanstack_oracles_plugin.fsl (sha256:cfd28f1fa095f45978c80466938b05566d3c01d81b31427ad80d244000e7a595)
-// Spec: TanstackOraclesPlugin | Dialect: kernel | fslc: 5.3.0
+// Spec: TanstackOraclesPlugin | Dialect: kernel | fslc: 5.5.0
 //
 // Safe to overwrite on regeneration (--library-only). Keep your handwritten
 // makeAdapter() wiring and static literal owns: ['src/...'] in a separate
@@ -734,7 +734,7 @@ const STEP_ARBITRARY: fc.Arbitrary<SpecStep> = fc.oneof(
 
 const HISTORY_ARBITRARY: fc.Arbitrary<SpecHistory> = fc.oneof(
   { weight: 9, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 20, size: 'max' }) },
-  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 53, size: 'medium' }) },
+  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 100, size: 'medium' }) },
 );
 
 const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
@@ -756,7 +756,7 @@ const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
   { name: "scenario[15]: reach_ReachRefusedUnsafeInt", history: [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}}] as SpecHistory, enters: ["action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "reachable:ReachRefusedUnsafeInt"] },
   { name: "scenario[16]: reach_ReachRefusedUnwiredSkip", history: [{"action":"receive_request","params":{"unwired":"Skip","safe":true}},{"action":"refuse_unwired_skip","params":{}}] as SpecHistory, enters: ["action:receive_request:enabled", "action:refuse_unwired_skip:enabled", "reachable:ReachRefusedUnwiredSkip"] },
   { name: "scenario[17]: reach_ReachTracesDirect", history: [{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":true}}] as SpecHistory, enters: ["action:accept_request:enabled", "action:configure:enabled", "action:emit_response:enabled", "action:plan_traces_only:enabled", "action:receive_request:enabled", "reachable:ReachTracesDirect"] },
-  { name: "walk: baked_trace", history: [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Skip","safe":true}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":true,"has_enabled":false,"has_rejected":false}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}}] as SpecHistory, enters: ["action:accept_request:enabled", "action:configure:enabled", "action:emit_response:enabled", "action:finish_cycle:enabled", "action:plan_traces_only:enabled", "action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "action:refuse_unwired_skip:enabled", "reachable:ReachRefusedUnsafeInt", "reachable:ReachRefusedUnwiredSkip", "reachable:ReachTracesDirect"] }
+  { name: "walk: baked_trace", history: [{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":true,"has_enabled":false,"has_rejected":true}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":true,"has_enabled":true,"has_rejected":true}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":true}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"receive_request","params":{"unwired":"Skip","safe":true}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}},{"action":"emit_response","params":{"has_state":true,"has_enabled":false,"has_rejected":false}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":true,"has_enabled":true,"has_rejected":true}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"configure","params":{"mode":"Model","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Skip","safe":true}},{"action":"refuse_unwired_skip","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"ReplayMismatch"}},{"action":"emit_response","params":{"has_state":true,"has_enabled":false,"has_rejected":true}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":true,"has_enabled":true,"has_rejected":false}},{"action":"finish_cycle","params":{}},{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"configure","params":{"mode":"Model","lib_only":false}}] as SpecHistory, enters: ["action:accept_request:enabled", "action:configure:enabled", "action:emit_response:enabled", "action:finish_cycle:enabled", "action:plan_model:enabled", "action:plan_traces_only:enabled", "action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "action:refuse_unwired_skip:enabled", "reachable:ReachFallbackReplayMismatch", "reachable:ReachRefusedUnsafeInt", "reachable:ReachRefusedUnwiredSkip", "reachable:ReachTracesDirect"] }
 ];
 
 const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
@@ -765,7 +765,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:configure:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"configure","params":{"mode":"Traces","lib_only":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -774,7 +774,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -783,7 +783,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unwired_skip:enabled", "reachable:ReachRefusedUnwiredSkip"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unwired_skip","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -792,7 +792,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "reachable:ReachRefusedUnsafeInt"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -801,7 +801,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:receive_request:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -810,7 +810,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:configure:enabled", "action:plan_traces_only:enabled", "action:receive_request:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -819,7 +819,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:plan_model:enabled", "action:receive_request:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -828,7 +828,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -837,7 +837,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:finish_cycle:enabled", "action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "reachable:ReachRefusedUnsafeInt"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}},{"action":"finish_cycle","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -846,7 +846,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachFallbackCompose"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Missing"}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -855,7 +855,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachFallbackReplayMismatch"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"ReplayMismatch"}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -864,7 +864,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachFallbackUnsupported"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Unsupported"}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -873,7 +873,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachModelDefaultTwoFiles"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}},{"action":"emit_response","params":{"has_state":true,"has_enabled":true,"has_rejected":true}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -882,7 +882,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:configure:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachModelLibraryOnly"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"configure","params":{"mode":"Model","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -891,7 +891,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:emit_response:enabled", "action:plan_model:enabled", "action:receive_request:enabled", "reachable:ReachModelNoEnabledCalibrations"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}},{"action":"emit_response","params":{"has_state":true,"has_enabled":true,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -900,7 +900,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unsafe_int:enabled", "reachable:ReachRefusedUnsafeInt"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unsafe_int","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -909,7 +909,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unwired_skip:enabled", "reachable:ReachRefusedUnwiredSkip"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Skip","safe":true}},{"action":"refuse_unwired_skip","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -918,7 +918,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:configure:enabled", "action:emit_response:enabled", "action:plan_traces_only:enabled", "action:receive_request:enabled", "reachable:ReachTracesDirect"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"configure","params":{"mode":"Traces","lib_only":true}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}},{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":true}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -927,7 +927,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:refuse_unwired_skip:rejected", "guard:refuse_unwired_skip:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"refuse_unwired_skip","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -936,7 +936,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:refuse_unsafe_int:rejected", "guard:refuse_unsafe_int:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"refuse_unsafe_int","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -945,7 +945,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:rejected", "guard:accept_request:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"accept_request","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -954,7 +954,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:plan_traces_only:rejected", "guard:plan_traces_only:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"plan_traces_only","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -963,7 +963,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:plan_model:rejected", "guard:plan_model:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"plan_model","params":{"kstatus":"Ready"}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -972,7 +972,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:emit_response:rejected", "guard:emit_response:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"emit_response","params":{"has_state":false,"has_enabled":false,"has_rejected":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -981,7 +981,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:finish_cycle:rejected", "guard:finish_cycle:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"finish_cycle","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -990,7 +990,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:configure:rejected", "action:receive_request:enabled", "guard:configure:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"configure","params":{"mode":"Traces","lib_only":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -999,7 +999,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:receive_request:rejected", "guard:receive_request:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":false}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1008,7 +1008,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unwired_skip:rejected", "guard:refuse_unwired_skip:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"refuse_unwired_skip","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1017,7 +1017,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:rejected", "action:receive_request:enabled", "guard:accept_request:2:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":false}},{"action":"accept_request","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1026,7 +1026,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unsafe_int:rejected", "guard:refuse_unsafe_int:2:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"refuse_unsafe_int","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1035,7 +1035,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:receive_request:enabled", "action:refuse_unsafe_int:rejected", "guard:refuse_unsafe_int:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"refuse_unsafe_int","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1044,7 +1044,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:rejected", "action:receive_request:enabled", "guard:accept_request:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Skip","safe":false}},{"action":"accept_request","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1053,7 +1053,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:plan_traces_only:rejected", "action:receive_request:enabled", "guard:plan_traces_only:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_traces_only","params":{}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -1062,7 +1062,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:accept_request:enabled", "action:configure:enabled", "action:plan_model:rejected", "action:receive_request:enabled", "guard:plan_model:1:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"configure","params":{"mode":"Traces","lib_only":false}},{"action":"receive_request","params":{"unwired":"Fail","safe":true}},{"action":"accept_request","params":{}},{"action":"plan_model","params":{"kstatus":"Ready"}}] as SpecHistory;
-      const room = Math.max(0, 53 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   }
@@ -1131,9 +1131,9 @@ export function registerTanstackOraclesPluginOracle(config: RegisterOracleConfig
       statement:
         'For every sequence of TanstackOraclesPlugin actions over the FSL parameter domains, the implementation matches the pure FSL Kernel v1 transition model: enabled steps return ok:true and match simultaneous post-state plus ensures/invariants, while guard-failing steps return ok:false (requires_failed) and roll back without mutating state.',
       authority:
-        'FSL kernel.v1 (tanstack_oracles_plugin.fsl, digest sha256:cfd28f1fa095f45978c80466938b05566d3c01d81b31427ad80d244000e7a595, dialect kernel, fslc 5.3.0)',
+        'FSL kernel.v1 (tanstack_oracles_plugin.fsl, digest sha256:cfd28f1fa095f45978c80466938b05566d3c01d81b31427ad80d244000e7a595, dialect kernel, fslc 5.5.0)',
       limits:
-        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 53, weighted 90% in 0..20 and 10% in 0..53). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 100, weighted 90% in 0..20 and 10% in 0..100). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,

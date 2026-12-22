@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Auto-generated FSL conformance oracle library (@tanstack/oracles, Model-Based: Kernel AST Model + fast-check GeneratedHistories).
 // Source: bst.fsl (sha256:d02338133b4c05efe6bba9c530f1ea61a5a5f334c509eab0bbfb2f6d393856d7)
-// Spec: BinarySearchTree | Dialect: kernel | fslc: 5.3.0
+// Spec: BinarySearchTree | Dialect: kernel | fslc: 5.5.0
 //
 // Safe to overwrite on regeneration (--library-only). Keep your handwritten
 // makeAdapter() wiring and static literal owns: ['src/...'] in a separate
@@ -720,7 +720,7 @@ const STEP_ARBITRARY: fc.Arbitrary<SpecStep> = fc.oneof(
 
 const HISTORY_ARBITRARY: fc.Arbitrary<SpecHistory> = fc.oneof(
   { weight: 9, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 20, size: 'max' }) },
-  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 60, size: 'medium' }) },
+  { weight: 1, arbitrary: fc.array(STEP_ARBITRARY, { minLength: 0, maxLength: 100, size: 'medium' }) },
 );
 
 const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
@@ -728,7 +728,7 @@ const FIXED_HISTORIES: readonly FixedHistory<SpecHistory>[] = [
   { name: "scenario[1]: cover_remove", history: [{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":0}}] as SpecHistory, enters: ["action:insert:enabled", "action:remove:enabled"] },
   { name: "scenario[2]: reach_ReachFullTree", history: [{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":5}}] as SpecHistory, enters: ["action:insert:enabled", "reachable:ReachFullTree", "reachable:ReachTwoChildShape"] },
   { name: "scenario[3]: reach_ReachTwoChildShape", history: [{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":4}}] as SpecHistory, enters: ["action:insert:enabled", "reachable:ReachTwoChildShape"] },
-  { name: "walk: baked_trace", history: [{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":1}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":1}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":5}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":1}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":5}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":2}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":1}}] as SpecHistory, enters: ["action:insert:enabled", "action:remove:enabled", "reachable:ReachFullTree", "reachable:ReachTwoChildShape"] }
+  { name: "walk: baked_trace", history: [{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":5}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":0}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":2}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":1}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":0}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":5}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":5}},{"action":"remove","params":{"k":1}},{"action":"remove","params":{"k":3}},{"action":"remove","params":{"k":2}},{"action":"remove","params":{"k":0}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":5}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":5}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":4}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":1}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":0}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":5}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":2}},{"action":"remove","params":{"k":0}},{"action":"insert","params":{"k":5}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":2}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":3}},{"action":"remove","params":{"k":4}},{"action":"insert","params":{"k":2}},{"action":"remove","params":{"k":0}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":4}},{"action":"remove","params":{"k":1}},{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":4}}] as SpecHistory, enters: ["action:insert:enabled", "action:remove:enabled", "reachable:ReachTwoChildShape"] }
 ];
 
 const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
@@ -737,7 +737,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:insert:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"insert","params":{"k":0}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -746,7 +746,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:insert:enabled", "action:remove:enabled"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"insert","params":{"k":0}},{"action":"remove","params":{"k":0}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -755,7 +755,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:insert:enabled", "reachable:ReachFullTree", "reachable:ReachTwoChildShape"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":4}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":1}},{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":5}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -764,7 +764,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:insert:enabled", "reachable:ReachTwoChildShape"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":3}},{"action":"insert","params":{"k":2}},{"action":"insert","params":{"k":4}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -773,7 +773,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:remove:rejected", "guard:remove:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"remove","params":{"k":0}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   },
@@ -782,7 +782,7 @@ const CONSTRUCTED_HISTORIES: readonly ConstructedHistory<SpecHistory>[] = [
     enters: ["action:insert:enabled", "action:insert:rejected", "guard:insert:0:failed"],
     build: (base: SpecHistory): SpecHistory => {
       const prefix: SpecHistory = [{"action":"insert","params":{"k":0}},{"action":"insert","params":{"k":0}}] as SpecHistory;
-      const room = Math.max(0, 60 - prefix.length);
+      const room = Math.max(0, 100 - prefix.length);
       return [...prefix, ...base.slice(0, room)];
     },
   }
@@ -851,9 +851,9 @@ export function registerBinarySearchTreeOracle(config: RegisterOracleConfig = {}
       statement:
         'For every sequence of BinarySearchTree actions over the FSL parameter domains, the implementation matches the pure FSL Kernel v1 transition model: enabled steps return ok:true and match simultaneous post-state plus ensures/invariants, while guard-failing steps return ok:false (requires_failed) and roll back without mutating state.',
       authority:
-        'FSL kernel.v1 (bst.fsl, digest sha256:d02338133b4c05efe6bba9c530f1ea61a5a5f334c509eab0bbfb2f6d393856d7, dialect kernel, fslc 5.3.0)',
+        'FSL kernel.v1 (bst.fsl, digest sha256:d02338133b4c05efe6bba9c530f1ea61a5a5f334c509eab0bbfb2f6d393856d7, dialect kernel, fslc 5.5.0)',
       limits:
-        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 60, weighted 90% in 0..20 and 10% in 0..60). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
+        'Model-based mode explores finite parameter domains declared in FSL kernel.v1 (histories up to length 100, weighted 90% in 0..20 and 10% in 0..100). Parameters outside the FSL finite domain and concurrent/async interleavings are outside this spec.',
     },
     histories: {
       arbitrary: HISTORY_ARBITRARY,
