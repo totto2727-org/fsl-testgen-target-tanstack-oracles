@@ -47,7 +47,7 @@ const decodePluginResponseJson = Schema.decodeEffect(PluginResponseJsonSchema)
 const MINIMAL_KERNEL_INPUT = {
   actions: [{ name: 'inc', params: ['delta'] }],
   dialect: 'kernel',
-  fslc_version: '5.3.0',
+  fslc_version: '5.5.0',
   kernel: {
     actions: [
       {
